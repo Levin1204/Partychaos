@@ -17,6 +17,11 @@ function save(state) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 
+/** Tells a full storage from one that is blocked altogether. */
+function storageWorks() {
+  try { localStorage.setItem('partychaos-test', ''); return true; } catch { return false; }
+}
+
 /** Shrinks a photo so that a whole collection fits into the storage. */
 async function shrinkImage(file, max = 720) {
   const url = URL.createObjectURL(file);

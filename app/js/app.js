@@ -33,7 +33,21 @@ function toast(text) {
   t.textContent = text; t.className = 'on';
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 3200);
 }
-function keep() { if (!save(state)) toast('Der Speicher ist voll. Entferne ein paar Bilder.'); }
+let warned = false;
+function keep() {
+  if (save(state)) return;
+  if (storageWorks()) toast('Der Speicher ist voll. Entferne ein paar Bilder.');
+  else if (!warned) { warned = true; toast('Hier kann nichts gespeichert werden. Lass die Seite offen, bis ihr fertig seid.'); }
+}
+/** Own dialog instead of confirm(), which browsers ignore when the page runs embedded, for example as an artifact. */
+function ask(text, yes, action) {
+  const d = h('dialog', { 'aria-label': text }, h('p', text),
+    h('div.choice', {}, h('button.plain', { type: 'button', onclick: () => d.close() }, 'Abbrechen'),
+      h('button.yes', { type: 'button', onclick: () => { d.close(); action(); } }, yes)));
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+}
 function show(next = page) {
   const same = next === page && root.dataset.view === viewKey(next);
   page = next;
@@ -71,10 +85,9 @@ function home() {
 
 // ---------- preparing a party ----------
 function leave() {
-  if (state.party.results.length || state.party.current || state.party.players.length) {
-    if (!confirm('Diese Spielparty wirklich verwerfen?')) return;
-  }
-  state.party = null; show('home');
+  const p = state.party, drop = () => { state.party = null; show('home'); };
+  if (p.results.length || p.current || p.players.length) ask('Diese Spielparty wirklich verwerfen?', 'Verwerfen', drop);
+  else drop();
 }
 const go = screen => { state.party.screen = screen; show(); };
 
@@ -89,10 +102,11 @@ function addPlayers(names) {
 }
 function players() {
   const p = state.party;
-  const input = h('input', { type: 'text', placeholder: 'Name des Spielers', maxlength: 30, enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name des Spielers' });
+  const input = h('input', { type: 'text', placeholder: 'Name des Spielers', maxlength: 30, enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name des Spielers',
+    onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) add(e); } }); // not only onsubmit: embedded pages may not send forms
   const add = e => { e.preventDefault(); addPlayers([input.value]); show(); root.querySelector('input').focus(); };
   return [top('Wer spielt mit?', leave),
-    h('form.row', { onsubmit: add }, input, h('button.square', { type: 'submit', 'aria-label': 'Hinzufügen' }, '+')),
+    h('form.row', { onsubmit: add }, input, h('button.square', { type: 'button', onclick: add, 'aria-label': 'Hinzufügen' }, '+')),
     !p.players.length && state.lastPlayers.length > 1 && h('button.plain.wide', { onclick: () => { addPlayers(state.lastPlayers); show(); } }, `🔁 Runde vom letzten Mal (${state.lastPlayers.length})`),
     p.players.length
       ? h('ul.chips', {}, p.players.map((x, i) => h('li', { style: color(i) }, h('span', x.name),
@@ -147,7 +161,7 @@ const menu = () => h('button.round', { 'aria-label': 'Spielparty beenden', oncli
 function endEarly() {
   const p = state.party;
   if (!p.results.length) return leave();
-  if (confirm('Spielparty jetzt beenden und die Rangliste zeigen? Das laufende Spiel zählt nicht.')) { p.current = null; go('end'); }
+  ask('Spielparty jetzt beenden und die Rangliste zeigen? Das laufende Spiel zählt nicht.', 'Beenden', () => { p.current = null; go('end'); });
 }
 function groups() {
   const p = state.party;
@@ -206,7 +220,7 @@ function end() {
     h('section.intro', {}, h('span.pic.huge', '👑'), h('h2', winners.length > 3 ? `${winners.length} Spieler auf Platz 1` : winners.map(x => x.name).join(' & ')),
       h('p.badge', `${points(winners[0].points)} aus ${p.results.length} ${p.results.length === 1 ? 'Spiel' : 'Spielen'}`)),
     table(list),
-    bottom(h('button.big', { onclick: () => { if (confirm('Diese Rangliste schließen? Sie wird nicht aufbewahrt.')) { state.party = null; show('home'); } } }, 'Fertig'))];
+    bottom(h('button.big', { onclick: () => { ask('Diese Rangliste schließen? Sie wird nicht aufbewahrt.', 'Schließen', () => { state.party = null; show('home'); }); } }, 'Fertig'))];
 }
 
 // ---------- collection of games ----------
@@ -245,7 +259,7 @@ function editor() {
       h('span', {}, h('button.plain', { type: 'button', onclick: () => file.click() }, '📷 Bild wählen'),
         d.image && h('button.plain', { type: 'button', onclick: () => { d.image = ''; show(); } }, 'Bild entfernen')))),
     !d.image && h('div.field', {}, 'Oder ein Symbol', h('div.emojis', {}, EMOJIS.map(e => h('button', { type: 'button', 'aria-pressed': String(d.emoji === e), onclick: () => { d.emoji = e; show(); } }, e)))),
-    !isNew && h('button.danger.wide', { onclick: () => { if (confirm(`„${d.name}“ löschen?`)) { state.games = state.games.filter(g => g.id !== d.id); show('settings'); } } }, '🗑 Spiel löschen'),
+    !isNew && h('button.danger.wide', { onclick: () => { ask(`„${d.name}“ löschen?`, 'Löschen', () => { state.games = state.games.filter(g => g.id !== d.id); show('settings'); }); } }, '🗑 Spiel löschen'),
     bottom(h('button.big', { onclick: saveGame }, 'Speichern'))];
 }
 function textarea(d) {

@@ -30,7 +30,7 @@ try {
   // ---- through the page ----
   localStorage.removeItem(KEY); localStorage.removeItem(OLD);
   const f = document.getElementById('f'), wait = ms => new Promise(r => setTimeout(r, ms));
-  const open = async () => { await new Promise(r => { f.onload = r; f.src = '../app/index.html?' + Math.random(); }); await wait(300); f.contentWindow.confirm = () => true; };
+  const open = async () => { await new Promise(r => { f.onload = r; f.src = '../app/index.html?' + Math.random(); }); await wait(300); };
   const $$ = q => [...f.contentDocument.querySelectorAll(q)], st = () => JSON.parse(localStorage.getItem(KEY));
   const click = t => { const b = $$('button').find(x => x.textContent.includes(t) || x.getAttribute('aria-label') === t); if (!b) throw Error(`no button "${t}" in: ${f.contentDocument.body.innerText.slice(0, 200)}`); if (b.disabled) throw Error(`"${t}" disabled`); b.click(); };
   const type = (q, v) => { const e = $$(q)[0]; e.value = v; e.dispatchEvent(new f.contentWindow.Event('input')); };
@@ -72,7 +72,7 @@ try {
   p = st().party; const want = ranking(p.players, p.results).map(x => x.name + x.points).join();
   ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
   ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');
-  click('Fertig'); ok(st().party === null, 'the party is closed'); click('Neue Spielparty'); click('letzten Mal'); ok(st().party.players.length === 14, 'players of the last time can be taken over');
+  click('Fertig'); ok(st().party !== null && $$('dialog[open]').length === 1, 'closing the ranking asks first'); click('Schließen'); ok(st().party === null, 'the party is closed'); click('Neue Spielparty'); click('letzten Mal'); ok(st().party.players.length === 14, 'players of the last time can be taken over');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);
