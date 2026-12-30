@@ -22,6 +22,8 @@ try {
   ok(everyone, 'everybody plays'); ok(own, 'players only play for their group'); ok(extra, 'at most one player plays twice'); ok(row, 'nobody plays twice in a row');
   const first = new Set(); for (let i = 0; i < 200; i++) first.add(makeGroups(['a', 'b', 'c', 'd'], 2, GROUP_NAMES).find(g => g.players.includes('a')).players.sort().join());
   ok(first.size === 3, 'groups are mixed at random');
+  const prev = makeGroups(['a', 'b', 'c'], 2, GROUP_NAMES), larger = new Set(); for (let i = 0; i < 200; i++) larger.add(makeGroups(['a', 'b', 'c'], 2, GROUP_NAMES, prev).findIndex(g => g.players.length === 2));
+  ok(larger.size === 2, 'the larger group changes although the names stay');
   ok(groupScores({ type: 'duel' }, 2, [0, 0, 1, 0, 0, 1, 0]).join() === '5,2', 'duel: 5 and 2 won rounds give 5 and 2 points');
   ok(groupScores({ type: 'group', points: 7 }, 3, [2]).join() === '0,0,7', 'group game: the winner gets the fixed points');
   const rk = ranking(['a', 'b', 'c', 'd'].map(x => ({ id: x, name: x })), [{ groups: [{ players: ['a', 'b'] }, { players: ['c', 'd'] }], scores: [5, 2] }, { groups: [{ players: ['a', 'c'] }, { players: ['b', 'd'] }], scores: [3, 0] }]);
@@ -65,10 +67,10 @@ try {
   click('Letzte Wertung'); ok(st().party.current.winners.length === 0, 'a wrong tap can be taken back');
   [0, 0, 1, 2, 0].forEach(i => $$('.fighter')[i].click()); ok($$('.fighter').length === 0, 'all rounds played');
   const g1 = st().party.current.groups; click('Zur Auswertung'); p = st().party; ok(p.results[0].scores.join() === '3,1,1', 'won rounds are the points'); fits('result');
-  click('Neu mischen'); const g2 = st().party.current.groups; ok(g2.every(g => !g1.some(x => x.name === g.name)) && g2.map(g => g.players.join()).join('|') !== g1.map(g => g.players.join()).join('|'), 'new groups with new names');
+  click('Neu mischen'); const g2 = st().party.current.groups; ok(g2.map(g => g.emoji + g.name).join() === g1.map(g => g.emoji + g.name).join() && g2.map(g => g.players.join()).join('|') !== g1.map(g => g.players.join()).join('|'), 'players are mixed again, the group names stay');
   click('Zum Spiel'); click('Los geht'); ok($$('.fighter').length === 3 && $$('.vs').length === 0, 'group game: choose the group'); $$('.fighter')[2].click(); click('Zur Auswertung');
   ok(st().party.results[1].scores.join() === '0,0,7', 'the winning group gets 7');
-  click('Neu mischen'); click('Zum Spiel'); ok($$('.intro img').length === 1, 'the photo is shown with the game'); click('Los geht'); $$('.fighter')[0].click(); click('Zur Auswertung'); click('Siegerehrung');
+  click('Neu mischen'); ok(st().party.current.groups.map(g => g.name).join() === g1.map(g => g.name).join(), 'the names stay until the last game'); click('Zum Spiel'); ok($$('.intro img').length === 1, 'the photo is shown with the game'); click('Los geht'); $$('.fighter')[0].click(); click('Zur Auswertung'); click('Siegerehrung');
   p = st().party; const want = ranking(p.players, p.results).map(x => x.name + x.points).join();
   ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
   ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');

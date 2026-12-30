@@ -16,7 +16,8 @@ Auf diesem Rechner geht es auch ohne Skript: `app/index.html` doppelklicken. Die
 
 ## Regeln
 
-- **Gruppen:** werden vor jedem Spiel neu gemischt. Ihre Größe unterscheidet sich höchstens um einen Spieler.
+- **Gruppen:** Die Namen werden beim Start ausgelost und bleiben für die ganze Spielparty. Vor jedem Spiel werden nur die Spieler neu
+  gemischt. Die Größe der Gruppen unterscheidet sich höchstens um einen Spieler.
 - **Jeder gegen jeden:** Pro Durchgang tritt aus jeder Gruppe ein Spieler an, der Sieger holt einen Punkt für seine Gruppe. In kleineren
   Gruppen spielt jemand zufällig ein zweites Mal.
 - **Gruppenspiel:** Die Siegergruppe bekommt die festgelegten Punkte. Sie lassen sich für einen Abend ändern.

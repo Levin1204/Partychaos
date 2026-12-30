@@ -10,13 +10,13 @@ function shuffle(list, random = Math.random) {
   return a;
 }
 
-/** Spreads the players at random; the sizes of the groups differ by one at most. `avoid`: names of the previous game. */
-function makeGroups(playerIds, count, names, avoid = [], random = Math.random) {
-  const fresh = names.filter(n => !avoid.includes(n.name));
-  const picked = shuffle(fresh.length >= count ? fresh : names, random).slice(0, count);
+/** Spreads the players at random; the sizes of the groups differ by one at most. `previous`: groups whose names and order stay. */
+function makeGroups(playerIds, count, names, previous = null, random = Math.random) {
+  const picked = previous || shuffle(names, random).slice(0, count);
   const groups = picked.map(n => ({ name: n.name, emoji: n.emoji, players: [] }));
-  shuffle(playerIds, random).forEach((id, i) => groups[i % count].players.push(id));
-  return shuffle(groups, random);
+  const order = shuffle(groups, random); // so that the larger groups are not always the same ones
+  shuffle(playerIds, random).forEach((id, i) => order[i % count].players.push(id));
+  return groups;
 }
 
 /** One player of every group per round. Everybody plays; in smaller groups a random player plays a second time. */
@@ -50,11 +50,11 @@ function ranking(players, results) {
   return list;
 }
 
-/** Starts the next game: new groups and, for duels, the pairings. */
+/** Starts the next game: the players are mixed again, the group names stay for the whole party. For duels also the pairings. */
 function startGame(party, names, random = Math.random) {
   const last = party.results[party.results.length - 1];
   const game = party.games[party.results.length];
-  const groups = makeGroups(party.players.map(p => p.id), party.groupCount, names, last ? last.groups.map(g => g.name) : [], random);
+  const groups = makeGroups(party.players.map(p => p.id), party.groupCount, names, last ? last.groups : null, random);
   party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : [[]], winners: [] };
   party.screen = 'groups';
 }

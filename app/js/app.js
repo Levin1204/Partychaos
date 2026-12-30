@@ -165,7 +165,7 @@ function endEarly() {
 }
 function groups() {
   const p = state.party;
-  return [top('Neue Gruppen!', null, menu()), progress(),
+  return [top(p.results.length ? 'Neu gemischt!' : 'Eure Gruppen!', null, menu()), progress(),
     h('div.groups', {}, p.current.groups.map((g, i) => h('section.group.pop', { style: `${color(i)};animation-delay:${i * 120}ms` },
       h('h2', {}, h('span', g.emoji), g.name), h('ul', {}, g.players.map(id => h('li', playerName(id))))))),
     bottom(h('button.big', { onclick: () => go('intro') }, 'Zum Spiel'))];
