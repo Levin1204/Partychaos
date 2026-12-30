@@ -102,6 +102,13 @@ try {
   click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
   click('Tröten-Express'); fits('Tröten-Express'); click('Einmal hin'); click('Starten'); click('Zum Spiel'); click('Los geht'); ok(f.contentDocument.body.innerText.includes('Einmal hin'), 'Tröten-Express: the variant is shown');
   $$('.fighter')[0].click(); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '2,4', 'Tröten-Express: 3 rounds, 2 points each');
+  click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
+  click('Becher kaputt'); ok($$('.options').length === 0, 'a duel without variants has no settings'); click('Starten'); click('Zum Spiel'); fits('Becher kaputt machen'); click('Los geht');
+  { const m = st().party.current.matches.length; ok(m === 7, '14 players in 2 groups: 7 rounds');
+    $$('.fighter')[0].click(); $$('.fighter')[1].click(); ok(st().party.current.winners.length === 0, 'marking a hit does not end the round'); fits('hits'); click('Weiter mit 2');
+    click('Weiter ohne'); click('Letzte Wertung'); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Weiter ohne'); $$('.fighter')[1].click(); click('Weiter mit 1');
+    for (let i = 3; i < m; i++) click('Weiter ohne'); click('Zur Auswertung');
+    ok(st().party.results[0].scores.join() === '1,2', 'Becher kaputt machen: both, one or nobody can score'); }
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);

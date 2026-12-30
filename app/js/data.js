@@ -12,10 +12,10 @@ const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pin
 🍟 Fritten-Freunde|🐳 Planschwale|🥦 Brokkoli-Brigade|🤖 Rostige Roboter|👻 Gespenster-Gewerkschaft`
   .split(/[|\n]/).map(s => ({ emoji: s.slice(0, s.indexOf(' ')), name: s.slice(s.indexOf(' ') + 1) }));
 
-const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟'];
+const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟', '💥'];
 
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
-const COLLECTION = 5;
+const COLLECTION = 6;
 const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
@@ -36,4 +36,6 @@ const STARTER_GAMES = [
   { name: 'Tröten-Express', emoji: '🎉', type: 'group', points: 2, rounds: 3, since: 5,
     variants: ['Jeden Durchgang wechselt die Richtung', 'Einmal hin und wieder zurück'],
     desc: 'Jede Gruppe sitzt in einer Reihe, an einem Ende ein Becher mit Trinkhalm, am anderen ein leerer. Schnappt den Halm mit der Partytröte und gebt ihn von Tröte zu Tröte weiter. Landet er zuerst im leeren Becher, gewinnt ihr den Durchgang. Der erste läuft von links nach rechts.' },
+  { name: 'Becher kaputt machen', emoji: '💥', type: 'duel', points: 5, multi: true, since: 6,
+    desc: 'Vor jedem Spieler steht in etwa fünf Metern ein Pappbecher auf dem Boden. Alle starten gleichzeitig mit verbundenen Augen, gern gegenüber, und haben einen Tritt. Wer seinen Becher zertritt, holt einen Punkt. Wer ihn beim Laufen nur berührt, geht leer aus.' },
 ];

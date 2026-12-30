@@ -91,6 +91,7 @@ textarea { resize:vertical; }
 .table { background:var(--paper); border:var(--line); border-radius:20px; overflow:hidden; }
 .table li { display:flex; align-items:center; gap:12px; padding:11px 16px; } .table li+li { border-top:2px solid #eadfb4; }
 .table b { flex:1; min-width:0; overflow-wrap:anywhere; } .place { width:34px; text-align:center; font-weight:900; font-size:20px; } .table span:last-child { font-weight:800; white-space:nowrap; }
+.duel .fighter[aria-pressed=true] { background:var(--c); box-shadow:inset 0 0 0 5px var(--ink); }
 /* editor */
 .field { display:grid; gap:8px; font-weight:800; } .field.line { display:flex; justify-content:space-between; align-items:center; }
 .choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .choice button { padding:12px 6px; line-height:1.2; } .choice span { display:block; font-size:32px; }

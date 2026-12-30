@@ -36,10 +36,11 @@ function makeMatches(groups, random = Math.random) {
 /** Group games: the host sets the number of rounds, and nobody in particular plays them. */
 const groupRounds = game => Array.from({ length: game.rounds || 1 }, () => []);
 
-/** Points per group. Duel: won rounds. Group game: the fixed points for every won round. */
+/** Points per group. Duel: won rounds. Group game: the fixed points for every won round.
+ *  An entry of `winners` is one group, or a list of groups where everybody who succeeds scores (`game.multi`). */
 function groupScores(game, groupCount, winners) {
   const scores = Array(groupCount).fill(0);
-  winners.forEach(w => { scores[w] += game.type === 'group' ? game.points : 1; });
+  winners.flat().forEach(w => { scores[w] += game.type === 'group' ? game.points : 1; });
   return scores;
 }
 
