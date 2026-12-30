@@ -42,12 +42,26 @@ function keep() {
 /** Own dialog instead of confirm(), which browsers ignore when the page runs embedded, for example as an artifact. */
 function ask(text, yes, action) {
   const d = h('dialog', { 'aria-label': text }, h('p', text),
-    h('div.choice', {}, h('button.plain', { type: 'button', onclick: () => d.close() }, 'Abbrechen'),
-      h('button.yes', { type: 'button', onclick: () => { d.close(); action(); } }, yes)));
+    h('div.choice', {}, h('button.plain', { type: 'button', onclick: () => shut(d) }, 'Abbrechen'),
+      h('button.yes', { type: 'button', onclick: () => { shut(d); action(); } }, yes)));
+  openDialog(d);
+}
+const shut = d => { d.close(); d.remove(); };
+function openDialog(d) {
   d.onclose = () => d.remove();
   document.body.append(d);
   d.showModal();
 }
+/** Explains a game without choosing it. */
+function explain(g, minutes) {
+  const d = h('dialog.info', { 'aria-label': g.name, onclick: e => { if (e.target === d) shut(d); } }, h('div.intro', {},
+    picture(g, '.huge'), h('h2', g.name), h('p.badge', typeLabel(g)), h('p.badge', `⏱ ${duration(minutes)}`),
+    h('p.desc', g.desc || 'Für dieses Spiel gibt es noch keine Erklärung.'),
+    g.variants?.length > 0 && h('div', {}, h('b', 'Spielvarianten'), h('ul', {}, g.variants.map(v => h('li', v)))),
+    h('button.plain.wide', { type: 'button', onclick: () => shut(d) }, 'Schließen')));
+  openDialog(d);
+}
+const duration = m => `ca. ${m < 60 ? '' : `${Math.floor(m / 60)} Std.`}${m >= 60 && m % 60 ? ' ' : ''}${m % 60 ? `${m % 60} Min.` : ''}`;
 function show(next = page) {
   const same = next === page && root.dataset.view === viewKey(next);
   page = next;
@@ -141,17 +155,21 @@ function pickGames() {
     if (i < 0) p.picks.push({ id: g.id, points: g.points, rounds: g.rounds || 1, variant: 0 }); else p.picks.splice(i, 1);
     show();
   };
+  const minutes = g => estimateMinutes(g, p.players.length, p.groupCount, p.picks.find(x => x.id === g.id)?.rounds);
+  const total = state.games.reduce((sum, g) => sum + (p.picks.some(x => x.id === g.id) ? minutes(g) : 0), 0);
   return [top('Welche Spiele?', () => go('count'), h('button.round', { onclick: () => show('settings'), 'aria-label': 'Spiele verwalten' }, '⚙️')),
-    h('p.small', 'Tippe die Spiele in der Reihenfolge an, in der ihr sie spielen wollt.'),
+    h('p.small', 'Tippe die Spiele in der Reihenfolge an, in der ihr sie spielen wollt. Ein Tipp auf das Bild links zeigt die Erklärung.'),
     state.games.length ? h('ul.games', {}, state.games.map(g => {
       const i = p.picks.findIndex(x => x.id === g.id), pick = p.picks[i];
       return h(`li.card${pick ? '.on' : ''}`, {},
-        h('button.pick', { onclick: () => toggle(g), 'aria-pressed': String(!!pick) }, picture(g),
-          h('span.text', {}, h('b', g.name), h('small', g.type === 'duel' ? '⚔️ Jeder gegen jeden' : '👥 Gruppenspiel')),
-          h('span.tick', pick ? i + 1 : '')),
+        h('div.line', {},
+          h('button.open', { onclick: () => explain(g, minutes(g)), 'aria-label': `Erklärung: ${g.name}` }, picture(g), h('i', '?')),
+          h('button.pick', { onclick: () => toggle(g), 'aria-pressed': String(!!pick) },
+            h('span.text', {}, h('b', g.name), h('small', g.type === 'duel' ? '⚔️ Jeder gegen jeden' : '👥 Gruppenspiel'), h('small', `⏱ ${duration(minutes(g))}`)),
+            h('span.tick', pick ? i + 1 : ''))),
         pick && hasOptions(g) && options(pick, g, v => { Object.assign(pick, v); show(); }));
     })) : h('p.empty', {}, h('span', '🫙'), 'Deine Sammlung ist leer. Lege über ⚙️ Spiele an.'),
-    bottom(h('button.big', { disabled: !p.picks.length, onclick: begin }, p.picks.length ? `🚀 Starten mit ${p.picks.length} ${p.picks.length === 1 ? 'Spiel' : 'Spielen'}` : 'Starten'))];
+    bottom(p.picks.length > 0 && h('p.total', `⏱ Spieldauer insgesamt ${duration(total)}`), h('button.big', { disabled: !p.picks.length, onclick: begin }, p.picks.length ? `🚀 Starten mit ${p.picks.length} ${p.picks.length === 1 ? 'Spiel' : 'Spielen'}` : 'Starten'))];
 }
 function begin() {
   const p = state.party;
@@ -271,6 +289,7 @@ function editor() {
       h('div.field.line', {}, 'Durchgänge', stepper(d.rounds || 1, 1, 20, v => { d.rounds = v; show(); }, 'Durchgänge')),
       h('div.field.line', {}, d.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte'))]
       : h('p.small', 'Jeder gewonnene Durchgang bringt der Gruppe einen Punkt.'),
+    h('div.field.line', {}, 'Minuten bei 10 Spielern', stepper(d.minutes || DEFAULT_MINUTES, 1, 120, v => { d.minutes = v; show(); }, 'Minuten')),
     h('label.field', {}, 'Spielvarianten, eine pro Zeile', textarea(d, 'variantText', 400, 'Kann leer bleiben')),
     h('div.field', {}, 'Bild oder Foto', h('div.photo', {}, picture(d, '.large'), file,
       h('span', {}, h('button.plain', { type: 'button', onclick: () => file.click() }, '📷 Bild wählen'),

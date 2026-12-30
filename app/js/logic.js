@@ -43,6 +43,16 @@ function groupScores(game, groupCount, winners) {
   return scores;
 }
 
+/**
+ * Rough length of a game. `game.minutes` holds for 10 players: a duel then has 5 rounds (two groups), a group game its usual rounds.
+ * Duels grow with the rounds that the groups need, group games with the players and the chosen rounds.
+ */
+const DEFAULT_MINUTES = 10;
+function estimateMinutes(game, playerCount, groupCount, rounds = game.rounds || 1) {
+  const factor = game.type === 'duel' ? Math.ceil(playerCount / groupCount) / 5 : playerCount / 10 * rounds / (game.rounds || 1);
+  return Math.max(1, Math.round((game.minutes || DEFAULT_MINUTES) * factor));
+}
+
 /** Sum of all finished games per player, best first. Equal points share a place (1, 2, 2, 4). */
 function ranking(players, results) {
   const total = Object.fromEntries(players.map(p => [p.id, 0]));

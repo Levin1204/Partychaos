@@ -26,6 +26,8 @@ try {
   ok(larger.size === 2, 'the larger group changes although the names stay');
   ok(groupScores({ type: 'duel' }, 2, [0, 0, 1, 0, 0, 1, 0]).join() === '5,2', 'duel: 5 and 2 won rounds give 5 and 2 points');
   ok(groupScores({ type: 'group', points: 7 }, 3, [2]).join() === '0,0,7', 'group game: the winner gets the fixed points');
+  { const d = { type: 'duel' }, t = { type: 'group', rounds: 3, minutes: 12 };
+    ok([estimateMinutes(d, 10, 2), estimateMinutes(d, 20, 2), estimateMinutes(d, 14, 3), estimateMinutes(t, 10, 2), estimateMinutes(t, 5, 2, 6), estimateMinutes({ type: 'group', minutes: 1 }, 2, 2)].join() === '10,20,10,12,12,1', 'length: 10 players take 10 minutes, more rounds take longer'); }
   const rk = ranking(['a', 'b', 'c', 'd'].map(x => ({ id: x, name: x })), [{ groups: [{ players: ['a', 'b'] }, { players: ['c', 'd'] }], scores: [5, 2] }, { groups: [{ players: ['a', 'c'] }, { players: ['b', 'd'] }], scores: [3, 0] }]);
   ok(rk.map(x => `${x.place}${x.id}${x.points}`).join() === '1a8,2b5,2c5,4d2', 'ranking per person, equal points share a place');
 
@@ -79,7 +81,10 @@ try {
   ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
   ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');
   click('Fertig'); ok(st().party !== null && $$('dialog[open]').length === 1, 'closing the ranking asks first'); click('Schließen'); ok(st().party === null, 'the party is closed'); click('Neue Spielparty'); click('letzten Mal'); ok(st().party.players.length === 14, 'players of the last time can be taken over');
-  click('Weiter mit'); click('Weiter zu'); click('Schleifenregen'); fits('variants'); click('Jeder fängt insgesamt zwei'); click('Starten');
+  click('Weiter mit'); click('Weiter zu');
+  click('Erklärung: Schleifenregen'); ok($$('dialog[open]').length === 1 && $$('dialog')[0].textContent.includes('Pappbechern') && !st().party.picks.length, 'the explanation opens without choosing the game'); fits('explanation'); click('Schließen'); await wait(50); ok(!$$('dialog').length, 'the explanation closes');
+  click('Schleifenregen'); ok($$('.total')[0].textContent.includes('ca. 14 Min.'), 'total length for 14 players'); plus('Durchgänge', 0); ok($$('.total')[0].textContent.includes('ca. 19 Min.'), 'more rounds, longer party');
+  $$('.stepper[aria-label="Durchgänge"]')[0].firstChild.click(); fits('variants'); click('Jeder fängt insgesamt zwei'); click('Starten');
   p = st().party; ok(p.games[0].rounds === 3 && p.games[0].points === 2 && p.current.matches.length === 3, 'Schleifenregen: 3 rounds, 2 points each');
   click('Zum Spiel'); fits('settings before the game'); plus('Durchgänge'); ok(st().party.current.matches.length === 4, 'rounds can be changed right before the game');
   $$('.stepper[aria-label="Durchgänge"]')[0].firstChild.click(); click('Los geht');
