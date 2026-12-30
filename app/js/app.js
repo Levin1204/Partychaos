@@ -22,7 +22,7 @@ function h(tag, props, ...children) {
   return el;
 }
 const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-const typeLabel = g => (g.type === 'duel' ? '⚔️ Jeder gegen jeden' : `👥 Gruppenspiel · ${points(g.points)}`);
+const typeLabel = g => (g.type === 'duel' ? '⚔️ Jeder gegen jeden' : `👥 Gruppenspiel · ${g.rounds > 1 ? `${g.rounds} × ` : ''}${points(g.points)}`);
 const color = i => `--c:var(--g${i % 8})`;
 const playerName = id => state.party.players.find(p => p.id === id).name;
 const currentGame = () => state.party.games[state.party.results.length];
@@ -67,6 +67,13 @@ const stepper = (value, min, max, change, label) => h('span.stepper', { role: 'g
   h('b', value),
   h('button', { onclick: () => change(value + 1), disabled: value >= max, 'aria-label': 'mehr' }, '+'));
 const picture = (g, cls = '') => h(`span.pic${cls}`, {}, g.image ? h('img', { src: g.image, alt: '' }) : g.emoji);
+
+/** Settings of a group game for this party: `x` holds points, rounds and the chosen variant. */
+const options = (x, variants, change) => h('div.options', {},
+  h('div.points', {}, 'Durchgänge', stepper(x.rounds || 1, 1, 20, v => change({ rounds: v }), 'Durchgänge')),
+  h('div.points', {}, x.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(x.points, 1, 99, v => change({ points: v }), 'Punkte')),
+  variants?.length > 0 && h('div.variants', { role: 'group', 'aria-label': 'Spielvariante' }, h('b', 'Spielvariante'),
+    variants.map((v, i) => h('button', { 'aria-pressed': String((x.variant || 0) === i), onclick: () => change({ variant: i }) }, v))));
 
 // ---------- start page ----------
 function newParty() {
@@ -130,7 +137,7 @@ function pickGames() {
   p.picks = p.picks.filter(x => state.games.some(g => g.id === x.id));
   const toggle = g => {
     const i = p.picks.findIndex(x => x.id === g.id);
-    if (i < 0) p.picks.push({ id: g.id, points: g.points }); else p.picks.splice(i, 1);
+    if (i < 0) p.picks.push({ id: g.id, points: g.points, rounds: g.rounds || 1, variant: 0 }); else p.picks.splice(i, 1);
     show();
   };
   return [top('Welche Spiele?', () => go('count'), h('button.round', { onclick: () => show('settings'), 'aria-label': 'Spiele verwalten' }, '⚙️')),
@@ -141,15 +148,15 @@ function pickGames() {
         h('button.pick', { onclick: () => toggle(g), 'aria-pressed': String(!!pick) }, picture(g),
           h('span.text', {}, h('b', g.name), h('small', g.type === 'duel' ? '⚔️ Jeder gegen jeden' : '👥 Gruppenspiel')),
           h('span.tick', pick ? i + 1 : '')),
-        pick && g.type === 'group' && h('div.points', {}, 'Punkte für den Sieg', stepper(pick.points, 1, 99, v => { pick.points = v; show(); }, 'Punkte')));
+        pick && g.type === 'group' && options(pick, g.variants, v => { Object.assign(pick, v); show(); }));
     })) : h('p.empty', {}, h('span', '🫙'), 'Deine Sammlung ist leer. Lege über ⚙️ Spiele an.'),
     bottom(h('button.big', { disabled: !p.picks.length, onclick: begin }, p.picks.length ? `🚀 Starten mit ${p.picks.length} ${p.picks.length === 1 ? 'Spiel' : 'Spielen'}` : 'Starten'))];
 }
 function begin() {
   const p = state.party;
   p.games = p.picks.map(x => { // a copy: later changes to the collection do not touch a running party
-    const { id, name, emoji, type, desc } = state.games.find(g => g.id === x.id);
-    return { id, name, emoji, type, desc, points: x.points };
+    const { id, name, emoji, type, desc, variants = [] } = state.games.find(g => g.id === x.id);
+    return { id, name, emoji, type, desc, variants, points: x.points, rounds: x.rounds || 1, variant: variants[x.variant] ? x.variant : 0 };
   });
   state.lastPlayers = p.players.map(x => x.name);
   startGame(p, GROUP_NAMES); show();
@@ -174,6 +181,9 @@ function intro() {
   const g = currentGame(), image = (state.games.find(x => x.id === g.id) || {}).image;
   return [top('Nächstes Spiel', () => go('groups'), menu()), progress(),
     h('section.intro', {}, picture({ ...g, image }, '.huge'), h('h2', g.name), h('p.badge', typeLabel(g)), g.desc && h('p.desc', g.desc)),
+    g.type === 'group' && !state.party.current.winners.length && h('section.card', {}, options(g, g.variants, v => {
+      Object.assign(g, v); state.party.current.matches = groupRounds(g); show();
+    })),
     bottom(h('button.big', { onclick: () => go('play') }, 'Los geht’s!'))];
 }
 function win(i) {
@@ -187,17 +197,18 @@ function scoreboard(c, game) {
   return h('div.score', {}, c.groups.map((g, i) => h('div', { style: color(i) }, h('span', g.emoji), h('b', s[i]), h('small', g.name))));
 }
 function play() {
-  const p = state.party, c = p.current, g = currentGame(), done = isDecided(p), duel = g.type === 'duel', r = c.winners.length;
+  const p = state.party, c = p.current, g = currentGame(), done = isDecided(p), duel = g.type === 'duel', r = c.winners.length, n = c.matches.length;
   const twice = i => { const m = c.matches[r][i]; return c.matches.slice(0, r).some(x => x[i] === m); };
   return [top(g.name, () => (r ? undo() : go('intro')), menu()),
-    done ? h('p.progress', 'Alle Durchgänge gespielt') : h('p.progress', duel ? `Durchgang ${r + 1} von ${c.matches.length}` : 'Welche Gruppe hat gewonnen?'),
+    done ? h('p.progress', 'Alle Durchgänge gespielt') : h('p.progress', n > 1 || duel ? `Durchgang ${r + 1} von ${n}` : 'Welche Gruppe hat gewonnen?'),
+    !done && g.variants?.length > 0 && h('p.lead', `${g.emoji} ${g.variants[g.variant]}`),
     done ? h('section.intro', {}, h('span.pic.huge', '🥁'), h('h2', 'Alles entschieden!'))
       : h(`div.duel${duel ? '' : '.team'}`, {}, c.groups.map((x, i) => [i > 0 && duel && h('span.vs', 'gegen'),
         h('button.fighter.pop', { style: color(i), onclick: () => win(i) }, h('span', x.emoji),
           h('b', duel ? playerName(c.matches[r][i]) : x.name),
           h('small', duel ? x.name + (twice(i) ? ' · zweiter Einsatz' : '') : x.players.map(playerName).join(', ')))])),
-    !done && duel && h('p.small.center', 'Tippe auf den Sieger.'),
-    duel && scoreboard(c, g),
+    !done && (duel || n > 1) && h('p.small.center', duel ? 'Tippe auf den Sieger.' : 'Tippe auf die Gruppe, die den Durchgang gewonnen hat.'),
+    (duel || n > 1) && scoreboard(c, g),
     r > 0 && h('button.plain.wide', { onclick: undo }, '↩︎ Letzte Wertung zurücknehmen'),
     done && bottom(h('button.big', { onclick: () => { finishGame(p); show(); confetti(60); } }, 'Zur Auswertung'))];
 }
@@ -225,7 +236,7 @@ function end() {
 
 // ---------- collection of games ----------
 const fromSettings = () => show(state.party ? 'party' : 'home');
-function edit(game) { draft = game ? { ...game } : { id: '', name: '', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }; show('edit'); }
+function edit(game) { draft = game ? { ...game, variantText: (game.variants || []).join('\n') } : { id: '', name: '', emoji: '🎲', type: 'duel', points: 5, rounds: 1, desc: '', variantText: '', image: '' }; show('edit'); }
 function settings() {
   return [top('Spielesammlung', fromSettings),
     state.games.length ? h('ul.games', {}, state.games.map(g => h('li.card', {}, h('button.pick', { onclick: () => edit(g) }, picture(g),
@@ -244,16 +255,21 @@ function editor() {
   const saveGame = () => {
     d.name = d.name.trim(); d.desc = d.desc.trim();
     if (!d.name) { toast('Das Spiel braucht einen Namen.'); root.querySelector('input').focus(); return; }
+    const { variantText, ...game } = d;
+    game.variants = variantText.split('\n').map(v => v.trim()).filter(Boolean);
     const before = state.games;
-    state.games = isNew ? [...before, { ...d, id: newId() }] : before.map(g => (g.id === d.id ? d : g));
+    state.games = isNew ? [...before, { ...game, id: newId() }] : before.map(g => (g.id === d.id ? game : g));
     if (!save(state)) { state.games = before; toast('Der Speicher ist voll. Nimm das Bild heraus oder lösche andere.'); return; }
     show('settings');
   };
   return [top(isNew ? 'Neues Spiel' : 'Spiel ändern', () => show('settings')),
     h('label.field', {}, 'Name', h('input', { type: 'text', value: d.name, maxlength: 40, placeholder: 'Zum Beispiel Eierlauf', autocomplete: 'off', oninput: e => { d.name = e.target.value; } })),
-    h('label.field', {}, 'Kurze Beschreibung', textarea(d)),
+    h('label.field', {}, 'Kurze Beschreibung', textarea(d, 'desc', 300, 'Worum geht es, und wer gewinnt?')),
     h('div.field', {}, 'Art des Spiels', h('div.choice', {}, choice('duel', '⚔️', 'Jeder gegen jeden'), choice('group', '👥', 'Gruppenspiel'))),
-    d.type === 'group' ? h('div.field.line', {}, 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte'))
+    d.type === 'group' ? [
+      h('div.field.line', {}, 'Durchgänge', stepper(d.rounds || 1, 1, 20, v => { d.rounds = v; show(); }, 'Durchgänge')),
+      h('div.field.line', {}, d.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte')),
+      h('label.field', {}, 'Spielvarianten, eine pro Zeile', textarea(d, 'variantText', 400, 'Kann leer bleiben'))]
       : h('p.small', 'Jeder gewonnene Durchgang bringt der Gruppe einen Punkt.'),
     h('div.field', {}, 'Bild oder Foto', h('div.photo', {}, picture(d, '.large'), file,
       h('span', {}, h('button.plain', { type: 'button', onclick: () => file.click() }, '📷 Bild wählen'),
@@ -262,9 +278,9 @@ function editor() {
     !isNew && h('button.danger.wide', { onclick: () => { ask(`„${d.name}“ löschen?`, 'Löschen', () => { state.games = state.games.filter(g => g.id !== d.id); show('settings'); }); } }, '🗑 Spiel löschen'),
     bottom(h('button.big', { onclick: saveGame }, 'Speichern'))];
 }
-function textarea(d) {
-  const t = h('textarea', { rows: 3, maxlength: 300, placeholder: 'Worum geht es, und wer gewinnt?', oninput: e => { d.desc = e.target.value; } });
-  t.value = d.desc;
+function textarea(d, key, maxlength, placeholder) {
+  const t = h('textarea', { rows: 3, maxlength, placeholder, oninput: e => { d[key] = e.target.value; } });
+  t.value = d[key];
   return t;
 }
 

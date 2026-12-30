@@ -4,12 +4,18 @@ const KEY = 'partychaos', OLD_KEY = 'gruppenchaos'; // the former name of the ap
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+const starter = ({ since, ...g }) => ({ ...g, id: newId(), image: '' });
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY));
-    if (saved && Array.isArray(saved.games)) return saved;
+    if (saved && Array.isArray(saved.games)) {
+      saved.games.push(...STARTER_GAMES.filter(g => (g.since || 1) > (saved.collection || 1)).map(starter));
+      saved.collection = COLLECTION;
+      return saved;
+    }
   } catch { /* unreadable or blocked: start fresh */ }
-  return { games: STARTER_GAMES.map(g => ({ ...g, id: newId(), image: '' })), lastPlayers: [], party: null };
+  return { games: STARTER_GAMES.map(starter), collection: COLLECTION, lastPlayers: [], party: null };
 }
 
 /** false: the storage is full or blocked */

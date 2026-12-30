@@ -35,15 +35,18 @@ try {
   const open = async () => { await new Promise(r => { f.onload = r; f.src = '../app/index.html?' + Math.random(); }); await wait(300); };
   const $$ = q => [...f.contentDocument.querySelectorAll(q)], st = () => JSON.parse(localStorage.getItem(KEY));
   const click = t => { const b = $$('button').find(x => x.textContent.includes(t) || x.getAttribute('aria-label') === t); if (!b) throw Error(`no button "${t}" in: ${f.contentDocument.body.innerText.slice(0, 200)}`); if (b.disabled) throw Error(`"${t}" disabled`); b.click(); };
+  const plus = (label, i = 0) => $$(`.stepper[aria-label="${label}"]`)[i].lastChild.click();
   const type = (q, v) => { const e = $$(q)[0]; e.value = v; e.dispatchEvent(new f.contentWindow.Event('input')); };
   const fits = t => ok(f.contentDocument.documentElement.scrollWidth <= 390, `fits the iPhone width: ${t}`);
   localStorage.setItem(OLD, JSON.stringify({ games: [{ id: 'x', name: 'Alt', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }], lastPlayers: ['A'], party: null }));
   await open(); ok(st().games[0].name === 'Alt' && st().lastPlayers[0] === 'A', 'data saved under the former name of the app is taken over');
+  ok(st().games.length === 2 && st().games[1].name === 'Schleifenregen', 'a saved collection gets the new game');
+  click('Spiele verwalten'); click('Schleifenregen'); fits('editor with variants'); click('Spiel löschen'); click('Löschen'); await wait(50); await open(); ok(st().games.length === 1, 'a deleted new game does not come back');
   localStorage.removeItem(KEY); localStorage.removeItem(OLD);
   await open(); fits('start');
   ok(st().games.length === STARTER_GAMES.length, 'a new device starts with sample games');
   click('Spiele verwalten'); click('Neues Spiel'); click('Speichern'); ok(st().games.length === STARTER_GAMES.length, 'a game without a name is not saved');
-  type('input[type=text]', '<b>Eierlauf</b>'); type('textarea', 'Mit Löffel & Ei'); click('Gruppenspiel'); click('mehr'); fits('editor');
+  type('input[type=text]', '<b>Eierlauf</b>'); type('textarea', 'Mit Löffel & Ei'); click('Gruppenspiel'); plus('Punkte'); fits('editor');
   const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 2000; cv.getContext('2d').fillRect(0, 0, 900, 900);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')), dt = new DataTransfer(); dt.items.add(new File([blob], 'x.png', { type: 'image/png' }));
   const fi = $$('input[type=file]')[0]; fi.files = dt.files; fi.dispatchEvent(new f.contentWindow.Event('change')); for (let i = 0; i < 80 && !$$('.photo img').length; i++) { await wait(100); await fetch('test.html?' + i); } // the request waits for real time in a headless browser
@@ -58,7 +61,7 @@ try {
   ok(st().party.players.length === 14, '14 players, no duplicates or empty names'); fits('players');
   click('Weiter'); click('mehr'); ok(st().party.groupCount === 3, 'three groups'); fits('groups');
   click('Weiter'); click('Schere'); click('Pantomime'); click('Eierlauf'); click('Armdr'); click('Armdr');
-  $$('.points')[0].querySelectorAll('button')[1].click(); $$('.points')[0].querySelectorAll('button')[1].click(); fits('choice of games');
+  plus('Punkte'); plus('Punkte'); fits('choice of games');
   click('Starten'); let p = st().party;
   ok(p.games.map(g => g.points).join() === '5,7,6' && st().games.find(g => g.name === 'Pantomime').points === 5, 'points changed for this evening only');
   ok(p.current.matches.length === 5 && p.current.groups.map(g => g.players.length).sort().join() === '4,5,5', '14 players in 3 groups: 5 rounds'); fits('new groups');
@@ -75,6 +78,13 @@ try {
   ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
   ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');
   click('Fertig'); ok(st().party !== null && $$('dialog[open]').length === 1, 'closing the ranking asks first'); click('Schließen'); ok(st().party === null, 'the party is closed'); click('Neue Spielparty'); click('letzten Mal'); ok(st().party.players.length === 14, 'players of the last time can be taken over');
+  click('Weiter mit'); click('Weiter zu'); click('Schleifenregen'); fits('variants'); click('Jeder fängt insgesamt zwei'); click('Starten');
+  p = st().party; ok(p.games[0].rounds === 3 && p.games[0].points === 2 && p.current.matches.length === 3, 'Schleifenregen: 3 rounds, 2 points each');
+  click('Zum Spiel'); fits('settings before the game'); plus('Durchgänge'); ok(st().party.current.matches.length === 4, 'rounds can be changed right before the game');
+  $$('.stepper[aria-label="Durchgänge"]')[0].firstChild.click(); click('Los geht');
+  ok(f.contentDocument.body.innerText.includes('Jeder fängt insgesamt zwei') && f.contentDocument.body.innerText.includes('Durchgang 1 von 3'), 'variant and round are shown');
+  $$('.fighter')[0].click(); $$('.fighter')[1].click(); $$('.fighter')[0].click(); click('Zur Auswertung');
+  ok(st().party.results[0].scores.join() === '4,2', 'two won rounds give 4 points, one gives 2'); fits('result of rounds');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);

@@ -33,7 +33,10 @@ function makeMatches(groups, random = Math.random) {
   return Array.from({ length: rounds }, (_, r) => orders.map(o => o[r]));
 }
 
-/** Points per group. Duel: won rounds. Group game: the fixed points for the winner. */
+/** Group games: the host sets the number of rounds, and nobody in particular plays them. */
+const groupRounds = game => Array.from({ length: game.rounds || 1 }, () => []);
+
+/** Points per group. Duel: won rounds. Group game: the fixed points for every won round. */
 function groupScores(game, groupCount, winners) {
   const scores = Array(groupCount).fill(0);
   winners.forEach(w => { scores[w] += game.type === 'group' ? game.points : 1; });
@@ -55,7 +58,7 @@ function startGame(party, names, random = Math.random) {
   const last = party.results[party.results.length - 1];
   const game = party.games[party.results.length];
   const groups = makeGroups(party.players.map(p => p.id), party.groupCount, names, last ? last.groups : null, random);
-  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : [[]], winners: [] };
+  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : groupRounds(game), winners: [] };
   party.screen = 'groups';
 }
 

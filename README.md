@@ -20,7 +20,8 @@ Auf diesem Rechner geht es auch ohne Skript: `app/index.html` doppelklicken. Die
   gemischt. Die Größe der Gruppen unterscheidet sich höchstens um einen Spieler.
 - **Jeder gegen jeden:** Pro Durchgang tritt aus jeder Gruppe ein Spieler an, der Sieger holt einen Punkt für seine Gruppe. In kleineren
   Gruppen spielt jemand zufällig ein zweites Mal.
-- **Gruppenspiel:** Die Siegergruppe bekommt die festgelegten Punkte. Sie lassen sich für einen Abend ändern.
+- **Gruppenspiel:** Die Siegergruppe jedes Durchgangs bekommt die festgelegten Punkte. Durchgänge, Punkte und, wenn das Spiel welche hat,
+  die Spielvariante lassen sich für einen Abend ändern, bei der Auswahl oder direkt vor dem Spiel.
 - **Rangliste:** Jeder Spieler sammelt die Punkte seiner jeweiligen Gruppe. Bei Gleichstand teilen sich Spieler den Platz.
 
 ## Speicherung
