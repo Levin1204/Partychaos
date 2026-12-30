@@ -15,7 +15,7 @@ const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pin
 const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟'];
 
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
-const COLLECTION = 3;
+const COLLECTION = 4;
 const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
@@ -31,4 +31,6 @@ const STARTER_GAMES = [
   { name: 'Flossen-Flitzer', emoji: '🐟', type: 'duel', points: 5, since: 3,
     variants: ['Auf den Teller', 'Über die Ziellinie, etwa 3 Meter'],
     desc: 'Schneidet pro Gruppe einen Papierfisch aus, etwas kleiner als eine Handfläche. Schlagt mit einem Pappteller auf den Boden oder Tisch, damit der Luftzug den Fisch ins Ziel treibt. Zum Teller startet ihr gleich weit entfernt, zur Ziellinie nebeneinander. Der erste Fisch im Ziel gewinnt.' },
+  { name: 'Buchstabensuppe', emoji: '🥤', type: 'group', points: 3, rounds: 2, since: 4,
+    desc: 'Alle Gruppen legen dasselbe Wort, zum Beispiel „Silvester 2027“. Lauft einzeln los, saugt mit dem Trinkhalm einen Papierbuchstaben an und bringt ihn zum Tisch. Fällt er herunter, muss er zurück und der Lauf beginnt neu. Das erste fertige Wort gewinnt, dann kommt ein neues.' },
 ];
