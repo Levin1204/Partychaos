@@ -68,10 +68,11 @@ const stepper = (value, min, max, change, label) => h('span.stepper', { role: 'g
   h('button', { onclick: () => change(value + 1), disabled: value >= max, 'aria-label': 'mehr' }, '+'));
 const picture = (g, cls = '') => h(`span.pic${cls}`, {}, g.image ? h('img', { src: g.image, alt: '' }) : g.emoji);
 
-/** Settings of a group game for this party: `x` holds points, rounds and the chosen variant. */
-const options = (x, variants, change) => h('div.options', {},
-  h('div.points', {}, 'Durchgänge', stepper(x.rounds || 1, 1, 20, v => change({ rounds: v }), 'Durchgänge')),
-  h('div.points', {}, x.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(x.points, 1, 99, v => change({ points: v }), 'Punkte')),
+/** Settings of a game for this party: `x` holds points, rounds and the chosen variant. Duels only have variants. */
+const hasOptions = g => g.type === 'group' || g.variants?.length > 0;
+const options = (x, { type, variants }, change) => h('div.options', {},
+  type === 'group' && h('div.points', {}, 'Durchgänge', stepper(x.rounds || 1, 1, 20, v => change({ rounds: v }), 'Durchgänge')),
+  type === 'group' && h('div.points', {}, x.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(x.points, 1, 99, v => change({ points: v }), 'Punkte')),
   variants?.length > 0 && h('div.variants', { role: 'group', 'aria-label': 'Spielvariante' }, h('b', 'Spielvariante'),
     variants.map((v, i) => h('button', { 'aria-pressed': String((x.variant || 0) === i), onclick: () => change({ variant: i }) }, v))));
 
@@ -148,7 +149,7 @@ function pickGames() {
         h('button.pick', { onclick: () => toggle(g), 'aria-pressed': String(!!pick) }, picture(g),
           h('span.text', {}, h('b', g.name), h('small', g.type === 'duel' ? '⚔️ Jeder gegen jeden' : '👥 Gruppenspiel')),
           h('span.tick', pick ? i + 1 : '')),
-        pick && g.type === 'group' && options(pick, g.variants, v => { Object.assign(pick, v); show(); }));
+        pick && hasOptions(g) && options(pick, g, v => { Object.assign(pick, v); show(); }));
     })) : h('p.empty', {}, h('span', '🫙'), 'Deine Sammlung ist leer. Lege über ⚙️ Spiele an.'),
     bottom(h('button.big', { disabled: !p.picks.length, onclick: begin }, p.picks.length ? `🚀 Starten mit ${p.picks.length} ${p.picks.length === 1 ? 'Spiel' : 'Spielen'}` : 'Starten'))];
 }
@@ -181,8 +182,8 @@ function intro() {
   const g = currentGame(), image = (state.games.find(x => x.id === g.id) || {}).image;
   return [top('Nächstes Spiel', () => go('groups'), menu()), progress(),
     h('section.intro', {}, picture({ ...g, image }, '.huge'), h('h2', g.name), h('p.badge', typeLabel(g)), g.desc && h('p.desc', g.desc)),
-    g.type === 'group' && !state.party.current.winners.length && h('section.card', {}, options(g, g.variants, v => {
-      Object.assign(g, v); state.party.current.matches = groupRounds(g); show();
+    hasOptions(g) && !state.party.current.winners.length && h('section.card', {}, options(g, g, v => {
+      Object.assign(g, v); if (g.type === 'group') state.party.current.matches = groupRounds(g); show();
     })),
     bottom(h('button.big', { onclick: () => go('play') }, 'Los geht’s!'))];
 }
@@ -268,9 +269,9 @@ function editor() {
     h('div.field', {}, 'Art des Spiels', h('div.choice', {}, choice('duel', '⚔️', 'Jeder gegen jeden'), choice('group', '👥', 'Gruppenspiel'))),
     d.type === 'group' ? [
       h('div.field.line', {}, 'Durchgänge', stepper(d.rounds || 1, 1, 20, v => { d.rounds = v; show(); }, 'Durchgänge')),
-      h('div.field.line', {}, d.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte')),
-      h('label.field', {}, 'Spielvarianten, eine pro Zeile', textarea(d, 'variantText', 400, 'Kann leer bleiben'))]
+      h('div.field.line', {}, d.rounds > 1 ? 'Punkte pro Durchgang' : 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte'))]
       : h('p.small', 'Jeder gewonnene Durchgang bringt der Gruppe einen Punkt.'),
+    h('label.field', {}, 'Spielvarianten, eine pro Zeile', textarea(d, 'variantText', 400, 'Kann leer bleiben')),
     h('div.field', {}, 'Bild oder Foto', h('div.photo', {}, picture(d, '.large'), file,
       h('span', {}, h('button.plain', { type: 'button', onclick: () => file.click() }, '📷 Bild wählen'),
         d.image && h('button.plain', { type: 'button', onclick: () => { d.image = ''; show(); } }, 'Bild entfernen')))),

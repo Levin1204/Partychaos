@@ -40,8 +40,9 @@ try {
   const fits = t => ok(f.contentDocument.documentElement.scrollWidth <= 390, `fits the iPhone width: ${t}`);
   localStorage.setItem(OLD, JSON.stringify({ games: [{ id: 'x', name: 'Alt', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }], lastPlayers: ['A'], party: null }));
   await open(); ok(st().games[0].name === 'Alt' && st().lastPlayers[0] === 'A', 'data saved under the former name of the app is taken over');
-  ok(st().games.length === 2 && st().games[1].name === 'Schleifenregen', 'a saved collection gets the new game');
-  click('Spiele verwalten'); click('Schleifenregen'); fits('editor with variants'); click('Spiel löschen'); click('Löschen'); await wait(50); await open(); ok(st().games.length === 1, 'a deleted new game does not come back');
+  ok(st().games.map(g => g.name).join() === 'Alt,Schleifenregen,Flossen-Flitzer', 'a saved collection gets the new games');
+  { const s = st(); s.collection = 2; s.games.pop(); localStorage.setItem(KEY, JSON.stringify(s)); await open(); ok(st().games.map(g => g.name).join() === 'Alt,Schleifenregen,Flossen-Flitzer', 'only games that are newer than the collection are added'); }
+  click('Spiele verwalten'); click('Schleifenregen'); fits('editor with variants'); click('Spiel löschen'); click('Löschen'); await wait(50); await open(); ok(st().games.length === 2, 'a deleted new game does not come back');
   localStorage.removeItem(KEY); localStorage.removeItem(OLD);
   await open(); fits('start');
   ok(st().games.length === STARTER_GAMES.length, 'a new device starts with sample games');
@@ -85,6 +86,11 @@ try {
   ok(f.contentDocument.body.innerText.includes('Jeder fängt insgesamt zwei') && f.contentDocument.body.innerText.includes('Durchgang 1 von 3'), 'variant and round are shown');
   $$('.fighter')[0].click(); $$('.fighter')[1].click(); $$('.fighter')[0].click(); click('Zur Auswertung');
   ok(st().party.results[0].scores.join() === '4,2', 'two won rounds give 4 points, one gives 2'); fits('result of rounds');
+  click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
+  click('Flossen-Flitzer'); ok($$('.stepper').length === 0 && $$('.variants button').length === 2, 'a duel offers variants but no rounds'); fits('duel variants'); click('Starten'); click('Zum Spiel');
+  const before = JSON.stringify(st().party.current.matches); click('Über die Ziellinie'); ok(JSON.stringify(st().party.current.matches) === before && before.length > 10, 'choosing a variant keeps the pairings');
+  click('Los geht'); ok(f.contentDocument.body.innerText.includes('Über die Ziellinie'), 'the variant is shown in the duel');
+  const n = st().party.current.matches.length; for (let i = 0; i < n; i++) $$('.fighter')[0].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === `${n},0`, 'one point per won duel');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);

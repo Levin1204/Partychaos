@@ -69,6 +69,7 @@ textarea { resize:vertical; }
 .intro h2 { font-size:30px; line-height:1.1; font-weight:900; overflow-wrap:anywhere; } .desc { font-size:19px; white-space:pre-line; overflow-wrap:anywhere; }
 .badge { background:var(--bg); border-radius:999px; padding:5px 16px; font-weight:800; }
 .intro+.card { padding-top:12px; flex:none; }
+.options>.variants:first-child { padding-top:4px; }
 .variants { display:grid; gap:8px; padding:0 12px 12px; } .variants button { min-height:46px; padding:8px 14px; text-align:left; line-height:1.2; }
 /* playing */
 .duel { display:flex; flex-direction:column; gap:10px; } .duel.team { gap:16px; }

@@ -12,10 +12,10 @@ const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pin
 🍟 Fritten-Freunde|🐳 Planschwale|🥦 Brokkoli-Brigade|🤖 Rostige Roboter|👻 Gespenster-Gewerkschaft`
   .split(/[|\n]/).map(s => ({ emoji: s.slice(0, s.indexOf(' ')), name: s.slice(s.indexOf(' ') + 1) }));
 
-const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀'];
+const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟'];
 
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
-const COLLECTION = 2;
+const COLLECTION = 3;
 const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
@@ -28,4 +28,7 @@ const STARTER_GAMES = [
   { name: 'Schleifenregen', emoji: '🎀', type: 'group', points: 2, rounds: 3, since: 2,
     variants: ['Jeder fängt eine Schleife', 'Jeder fängt zwei direkt hintereinander', 'Jeder fängt insgesamt zwei'],
     desc: 'Einer aus jeder Gruppe sitzt mit dem Rücken zu seiner Gruppe und wirft Geschenkschleifen über die Schulter. Die anderen fangen sie mit Pappbechern. Welche Gruppe zuerst alles gefangen hat, gewinnt den Durchgang.' },
+  { name: 'Flossen-Flitzer', emoji: '🐟', type: 'duel', points: 5, since: 3,
+    variants: ['Auf den Teller', 'Über die Ziellinie, etwa 3 Meter'],
+    desc: 'Schneidet pro Gruppe einen Papierfisch aus, etwas kleiner als eine Handfläche. Schlagt mit einem Pappteller auf den Boden oder Tisch, damit der Luftzug den Fisch ins Ziel treibt. Zum Teller startet ihr gleich weit entfernt, zur Ziellinie nebeneinander. Der erste Fisch im Ziel gewinnt.' },
 ];
