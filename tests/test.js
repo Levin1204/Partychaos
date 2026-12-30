@@ -103,7 +103,7 @@ try {
   click('Tröten-Express'); fits('Tröten-Express'); click('Einmal hin'); click('Starten'); click('Zum Spiel'); click('Los geht'); ok(f.contentDocument.body.innerText.includes('Einmal hin'), 'Tröten-Express: the variant is shown');
   $$('.fighter')[0].click(); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '2,4', 'Tröten-Express: 3 rounds, 2 points each');
   click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
-  click('Becher kaputt'); ok($$('.options').length === 0, 'a duel without variants has no settings'); click('Starten'); click('Zum Spiel'); fits('Becher kaputt machen'); click('Los geht');
+  click('Becher kaputt'); ok($$('.stepper').length === 0 && $$('.variants button').length === 2, 'Becher kaputt machen starts as a duel with a team variant'); click('Starten'); click('Zum Spiel'); fits('Becher kaputt machen'); click('Los geht');
   { const m = st().party.current.matches.length; ok(m === 7, '14 players in 2 groups: 7 rounds');
     $$('.fighter')[0].click(); $$('.fighter')[1].click(); ok(st().party.current.winners.length === 0, 'marking a hit does not end the round'); fits('hits'); click('Weiter mit 2');
     click('Weiter ohne'); click('Letzte Wertung'); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Weiter ohne'); $$('.fighter')[1].click(); click('Weiter mit 1');
@@ -118,6 +118,14 @@ try {
     ok(st().party.results.length === 1 && st().party.results[0].scores.join() === '4,8', 'the points of the extra round are added'); fits('result with both choices');
     click('Noch eine Runde'); for (const i of [0, 1, 0]) $$('.fighter')[i].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '8,10', 'a third round works too');
     click('Nächstes Spiel'); ok(st().party.current.base === undefined && st().party.games[st().party.results.length].name === 'Armdrücken', 'then the next game starts from zero'); }
+  { const s = st(), old = s.games.find(g => g.name === 'Becher kaputt machen'); delete old.variants; delete old.rules; old.desc = 'Meins'; s.collection = 7; s.party = null; s.games.unshift({ ...old, id: 'l', name: 'Lieder raten' }, { ...old, id: 'e', name: 'Eigenes' }); const had = s.games.length; localStorage.setItem(KEY, JSON.stringify(s));
+    await open(); ok(st().games.length === had - 1 && st().games[0].name === 'Eigenes', 'only Lieder raten leaves a saved collection'); const g = st().games.filter(g => g.name === 'Becher kaputt machen'); ok(g.length === 1 && g[0].rules.Team.points === 3 && g[0].desc === 'Meins', 'a saved game gets the new variant and keeps its own text');
+    click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu'); click('Becher kaputt'); click('Team'); fits('team variant');
+    let x = st().party.picks[0]; ok(x.points === 3 && x.rounds === 1 && $$('.stepper').length === 2, 'the team variant brings its own points');
+    click('Starten'); click('Zum Spiel'); let q = () => st().party.games[0]; ok(q().type === 'group' && q().multi && q().desc.includes('drei Pappbecher'), 'it is played as a group game');
+    click('Jeder gegen jeden'); ok(q().type === 'duel' && q().desc === 'Meins' && st().party.current.matches[0].length === 2, 'back to the duel right before the game'); click('Team'); ok(q().points === 3 && st().party.current.matches.length === 1, 'and to the team again');
+    click('Los geht'); fits('team round'); $$('.fighter')[0].click(); $$('.fighter')[1].click(); click('Weiter mit 2'); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '3,3', 'both teams can get the 3 points');
+    click('Noch eine Runde'); $$('.fighter')[1].click(); click('Weiter mit 1'); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '3,6', 'or only one of them'); }
   { const g = st().games.find(g => g.name === 'Trötenalarm'); ok(g.rounds === 3 && g.points === 2 && g.type === 'group', 'Trötenalarm: 3 rounds, 2 points each'); }
   ok(STARTER_GAMES.every(g => g.desc.length <= 300 && g.name.length <= 40 && (g.since || 1) <= COLLECTION), 'the games that come with the app fit the editor');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }

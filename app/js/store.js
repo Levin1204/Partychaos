@@ -4,12 +4,18 @@ const KEY = 'partychaos', OLD_KEY = 'gruppenchaos'; // the former name of the ap
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-const starter = ({ since, ...g }) => ({ ...g, id: newId(), image: '' });
+const starter = ({ since, changed, ...g }) => ({ ...g, id: newId(), image: '' });
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY));
     if (saved && Array.isArray(saved.games)) {
+      for (const { name, variants, rules } of STARTER_GAMES.filter(g => g.changed > (saved.collection || 1))) {
+        const old = saved.games.find(g => g.name === name && !g.variants?.length);
+        if (old) Object.assign(old, { variants, rules });
+      }
+      const gone = DROPPED_GAMES.filter(g => g.dropped > (saved.collection || 1)).map(g => g.name);
+      saved.games = saved.games.filter(g => !gone.includes(g.name));
       saved.games.push(...STARTER_GAMES.filter(g => (g.since || 1) > (saved.collection || 1)).map(starter));
       saved.collection = COLLECTION;
       return saved;

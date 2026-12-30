@@ -14,8 +14,9 @@ const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pin
 
 const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟', '💥'];
 
+// `rules`: what a variant changes about its game, by the name of the variant. `changed`: like `since`, for variants added later.
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
-const COLLECTION = 7;
+const COLLECTION = 8;
 const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
@@ -23,7 +24,6 @@ const STARTER_GAMES = [
   { name: 'Nicht lachen!', emoji: '🤫', type: 'duel', points: 5, desc: 'Schaut euch in die Augen. Grimassen sind erlaubt. Wer zuerst lacht, verliert.' },
   { name: 'Münzwurf ins Glas', emoji: '🪙', type: 'duel', points: 5, desc: 'Werft abwechselnd Münzen aus zwei Metern in ein Glas. Der erste Treffer zählt.' },
   { name: 'Pantomime', emoji: '🎭', type: 'group', points: 5, desc: 'Einer spielt vor, die eigene Gruppe rät. Welche Gruppe errät in drei Minuten die meisten Begriffe?' },
-  { name: 'Lieder raten', emoji: '🎵', type: 'group', points: 5, desc: 'Der Spielmacher spielt Lieder an. Die Gruppe, die zuerst fünf Titel errät, gewinnt.' },
   { name: 'Luftballon-Staffel', emoji: '🎈', type: 'group', points: 7, desc: 'Lauft mit einem Ballon zwischen den Knien einmal um den Stuhl und übergebt ihn. Die schnellste Gruppe gewinnt.' },
   { name: 'Schleifenregen', emoji: '🎀', type: 'group', points: 2, rounds: 3, since: 2,
     variants: ['Jeder fängt eine Schleife', 'Jeder fängt zwei direkt hintereinander', 'Jeder fängt insgesamt zwei'],
@@ -36,8 +36,14 @@ const STARTER_GAMES = [
   { name: 'Tröten-Express', emoji: '🎉', type: 'group', points: 2, rounds: 3, since: 5,
     variants: ['Jeden Durchgang wechselt die Richtung', 'Einmal hin und wieder zurück'],
     desc: 'Jede Gruppe sitzt in einer Reihe, an einem Ende ein Becher mit Trinkhalm, am anderen ein leerer. Schnappt den Halm mit der Partytröte und gebt ihn von Tröte zu Tröte weiter. Landet er zuerst im leeren Becher, gewinnt ihr den Durchgang. Der erste läuft von links nach rechts.' },
-  { name: 'Becher kaputt machen', emoji: '💥', type: 'duel', points: 5, multi: true, since: 6,
+  { name: 'Becher kaputt machen', emoji: '💥', type: 'duel', points: 5, multi: true, since: 6, changed: 8,
+    variants: ['Jeder gegen jeden', 'Team'],
+    rules: { Team: { type: 'group', points: 3, rounds: 1, multi: true,
+      desc: 'Jede Gruppe hat drei Pappbecher. Mit verbundenen Augen läuft abwechselnd einer aus jeder Gruppe los und zertritt einen Becher der Gegner. Wer zuerst alle drei schafft, gewinnt. Wer später angefangen hat, darf noch einmal. Bei mehr als zwei Gruppen greift jede die nächste an.' } },
     desc: 'Vor jedem Spieler steht in etwa fünf Metern ein Pappbecher auf dem Boden. Alle starten gleichzeitig mit verbundenen Augen, gern gegenüber, und haben einen Tritt. Wer seinen Becher zertritt, holt einen Punkt. Wer ihn beim Laufen nur berührt, geht leer aus.' },
   { name: 'Trötenalarm', emoji: '🎯', type: 'group', points: 2, rounds: 3, since: 7,
     desc: 'Jede Gruppe hat eine Reihe von etwa zehn Bechern auf dem Tisch, auf jedem liegt eine Geschenkschleife. Lauft nacheinander hin und schießt mit der Partytröte eine herunter. Jeder hat nur einen Versuch, dann zurück und abklatschen. Wer zuerst alle abgeschossen hat, gewinnt den Durchgang.' },
 ];
+
+// Games that no longer come with the app, with the version of the collection that dropped them; load() takes them out of saved collections once.
+const DROPPED_GAMES = [{ name: 'Lieder raten', dropped: 8 }];

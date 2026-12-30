@@ -33,6 +33,9 @@ function makeMatches(groups, random = Math.random) {
   return Array.from({ length: rounds }, (_, r) => orders.map(o => o[r]));
 }
 
+/** The game as its chosen variant plays it. */
+const withVariant = (game, variant = 0) => ({ ...game, ...game.rules?.[game.variants?.[variant]] });
+
 /** Group games: the host sets the number of rounds, and nobody in particular plays them. */
 const groupRounds = game => Array.from({ length: game.rounds || 1 }, () => []);
 
