@@ -1,0 +1,36 @@
+# Partychaos
+
+Web-App für Gruppenspiele an Silvester, Geburtstagen und anderen Festen: Spieler eintragen, zufällige Gruppen mischen, Spiele werten,
+am Ende die Rangliste sehen. Kein Server, keine Anmeldung, keine fremden Bibliotheken.
+
+## Starten
+
+```sh
+./start.sh
+```
+
+Das Skript zeigt die Adresse für diesen Rechner und die für das iPhone. Das iPhone muss im selben WLAN sein. In Safari über
+*Teilen → Zum Home-Bildschirm* wird daraus ein Symbol wie bei einer normalen App. `Ctrl+C` beendet den Server.
+
+## Regeln
+
+- **Gruppen:** werden vor jedem Spiel neu gemischt. Ihre Größe unterscheidet sich höchstens um einen Spieler.
+- **Jeder gegen jeden:** Pro Durchgang tritt aus jeder Gruppe ein Spieler an, der Sieger holt einen Punkt für seine Gruppe. In kleineren
+  Gruppen spielt jemand zufällig ein zweites Mal.
+- **Gruppenspiel:** Die Siegergruppe bekommt die festgelegten Punkte. Sie lassen sich für einen Abend ändern.
+- **Rangliste:** Jeder Spieler sammelt die Punkte seiner jeweiligen Gruppe. Bei Gleichstand teilen sich Spieler den Platz.
+
+## Speicherung
+
+Spiele, Bilder und die laufende Party liegen im Browser des Geräts. Safari löscht die Daten einer Webseite, die sieben Tage lang nicht
+benutzt wurde; für das Symbol auf dem Home-Bildschirm gilt das nicht. Beide haben getrennte Daten, also am besten gleich über das Symbol arbeiten.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `app/js/logic.js` | Regeln: Gruppen, Durchgänge, Punkte, Rangliste |
+| `app/js/data.js` | 50 Gruppennamen, Symbole, mitgelieferte Spiele |
+| `app/js/store.js` | Speichern und Verkleinern der Bilder |
+| `app/js/app.js` | Bildschirme |
+| `tests/` | `python3 -m http.server` im Projektordner starten, dann `/tests/test.html` öffnen |

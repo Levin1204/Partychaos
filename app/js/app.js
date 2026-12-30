@@ -1,0 +1,281 @@
+import { GROUP_NAMES, EMOJIS } from './data.js';
+import { startGame, finishGame, isDecided, groupScores, ranking } from './logic.js';
+import { load, save, newId, shrinkImage } from './store.js';
+
+const state = load();
+let page = state.party ? 'party' : 'home'; // home | party | settings | edit
+let draft = null;                          // the game being edited
+const root = document.getElementById('app');
+
+// ---------- helpers ----------
+/** h('button.big', {onclick}, children…): builds elements; text is never read as HTML */
+function h(tag, props, ...children) {
+  if (props instanceof Node || typeof props !== 'object' || Array.isArray(props) || props === null) { children.unshift(props); props = {}; }
+  const [name, ...classes] = tag.split('.');
+  const el = document.createElement(name || 'div');
+  if (classes.length) el.className = classes.join(' ');
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) el[k] = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  el.append(...children.flat(3).filter(c => c != null && c !== false).map(c => (c instanceof Node ? c : String(c))));
+  return el;
+}
+const points = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+const typeLabel = g => (g.type === 'duel' ? '⚔️ Jeder gegen jeden' : `👥 Gruppenspiel · ${points(g.points)}`);
+const color = i => `--c:var(--g${i % 8})`;
+const playerName = id => state.party.players.find(p => p.id === id).name;
+const currentGame = () => state.party.games[state.party.results.length];
+
+let toastTimer;
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.className = 'on';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 3200);
+}
+function keep() { if (!save(state)) toast('Der Speicher ist voll. Entferne ein paar Bilder.'); }
+function show(next = page) {
+  const same = next === page && root.dataset.view === viewKey(next);
+  page = next;
+  keep();
+  root.replaceChildren(...views[page]().flat().filter(Boolean));
+  root.dataset.view = viewKey(page);
+  if (!same) window.scrollTo(0, 0);
+}
+const viewKey = p => (p === 'party' && state.party ? `party-${state.party.screen}` : p);
+
+const top = (title, back, extra) => h('header', {},
+  back ? h('button.round', { onclick: back, 'aria-label': 'Zurück' }, '←') : h('span.round.none'),
+  h('h1', title), extra || h('span.round.none'));
+const bottom = (...c) => h('footer', {}, c);
+const stepper = (value, min, max, change, label) => h('span.stepper', { role: 'group', 'aria-label': label },
+  h('button', { onclick: () => change(value - 1), disabled: value <= min, 'aria-label': 'weniger' }, '−'),
+  h('b', value),
+  h('button', { onclick: () => change(value + 1), disabled: value >= max, 'aria-label': 'mehr' }, '+'));
+const picture = (g, cls = '') => h(`span.pic${cls}`, {}, g.image ? h('img', { src: g.image, alt: '' }) : g.emoji);
+
+// ---------- start page ----------
+function newParty() {
+  state.party = { screen: 'players', players: [], groupCount: 2, picks: [], games: [], results: [], current: null };
+  show('party');
+}
+function home() {
+  return [h('section.home', {},
+    h('img.logo', { src: 'icon.svg', alt: '' }),
+    h('h1.title', {}, h('span', 'Party'), h('span', 'chaos')),
+    h('p.lead', 'Zufällige Gruppen, verrückte Spiele und am Ende ein Sieger.'),
+    h('button.big', { onclick: newParty }, '🎉 Neue Spielparty'),
+    h('button.big.plain', { onclick: () => show('settings') }, '⚙️ Spiele verwalten'),
+    h('p.small', `${state.games.length} Spiele in deiner Sammlung`))];
+}
+
+// ---------- preparing a party ----------
+function leave() {
+  if (state.party.results.length || state.party.current || state.party.players.length) {
+    if (!confirm('Diese Spielparty wirklich verwerfen?')) return;
+  }
+  state.party = null; show('home');
+}
+const go = screen => { state.party.screen = screen; show(); };
+
+function addPlayers(names) {
+  const p = state.party;
+  for (const raw of names) {
+    const name = raw.trim().replace(/\s+/g, ' ');
+    if (!name) continue;
+    if (p.players.some(x => x.name.toLowerCase() === name.toLowerCase())) { toast(`${name} ist schon dabei.`); continue; }
+    p.players.push({ id: newId(), name });
+  }
+}
+function players() {
+  const p = state.party;
+  const input = h('input', { type: 'text', placeholder: 'Name des Spielers', maxlength: 30, enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name des Spielers' });
+  const add = e => { e.preventDefault(); addPlayers([input.value]); show(); root.querySelector('input').focus(); };
+  return [top('Wer spielt mit?', leave),
+    h('form.row', { onsubmit: add }, input, h('button.square', { type: 'submit', 'aria-label': 'Hinzufügen' }, '+')),
+    !p.players.length && state.lastPlayers.length > 1 && h('button.plain.wide', { onclick: () => { addPlayers(state.lastPlayers); show(); } }, `🔁 Runde vom letzten Mal (${state.lastPlayers.length})`),
+    p.players.length
+      ? h('ul.chips', {}, p.players.map((x, i) => h('li', { style: color(i) }, h('span', x.name),
+        h('button', { 'aria-label': `${x.name} entfernen`, onclick: () => { p.players.splice(i, 1); show(); } }, '×'))))
+      : h('p.empty', {}, h('span', '🙋'), 'Trag alle ein, die mitspielen. Mindestens zwei.'),
+    bottom(h('button.big', { disabled: p.players.length < 2, onclick: () => { p.groupCount = Math.min(Math.max(2, p.groupCount), p.players.length); go('count'); } },
+      p.players.length < 2 ? 'Weiter' : `Weiter mit ${p.players.length} Spielern`))];
+}
+function count() {
+  const p = state.party, n = p.players.length, g = p.groupCount, small = Math.floor(n / g), rest = n % g;
+  return [top('Wie viele Gruppen?', () => go('players')),
+    h('div.count', {}, stepper(g, 2, n, v => { p.groupCount = v; show(); }, 'Zahl der Gruppen')),
+    h('div.dots', { 'aria-hidden': 'true' }, Array.from({ length: g }, (_, i) => h('span', { style: color(i) }, Array.from({ length: small + (i < rest) }, () => h('i'))))),
+    h('p.lead', rest
+      ? `${rest} × ${small + 1} und ${g - rest} × ${small} Spieler. Bei „Jeder gegen jeden“ tritt in den kleineren Gruppen jemand ein zweites Mal an.`
+      : `Jede Gruppe hat ${small} Spieler.`),
+    bottom(h('button.big', { onclick: () => go('games') }, 'Weiter zu den Spielen'))];
+}
+function pickGames() {
+  const p = state.party;
+  p.picks = p.picks.filter(x => state.games.some(g => g.id === x.id));
+  const toggle = g => {
+    const i = p.picks.findIndex(x => x.id === g.id);
+    if (i < 0) p.picks.push({ id: g.id, points: g.points }); else p.picks.splice(i, 1);
+    show();
+  };
+  return [top('Welche Spiele?', () => go('count'), h('button.round', { onclick: () => show('settings'), 'aria-label': 'Spiele verwalten' }, '⚙️')),
+    h('p.small', 'Tippe die Spiele in der Reihenfolge an, in der ihr sie spielen wollt.'),
+    state.games.length ? h('ul.games', {}, state.games.map(g => {
+      const i = p.picks.findIndex(x => x.id === g.id), pick = p.picks[i];
+      return h(`li.card${pick ? '.on' : ''}`, {},
+        h('button.pick', { onclick: () => toggle(g), 'aria-pressed': String(!!pick) }, picture(g),
+          h('span.text', {}, h('b', g.name), h('small', g.type === 'duel' ? '⚔️ Jeder gegen jeden' : '👥 Gruppenspiel')),
+          h('span.tick', pick ? i + 1 : '')),
+        pick && g.type === 'group' && h('div.points', {}, 'Punkte für den Sieg', stepper(pick.points, 1, 99, v => { pick.points = v; show(); }, 'Punkte')));
+    })) : h('p.empty', {}, h('span', '🫙'), 'Deine Sammlung ist leer. Lege über ⚙️ Spiele an.'),
+    bottom(h('button.big', { disabled: !p.picks.length, onclick: begin }, p.picks.length ? `🚀 Starten mit ${p.picks.length} ${p.picks.length === 1 ? 'Spiel' : 'Spielen'}` : 'Starten'))];
+}
+function begin() {
+  const p = state.party;
+  p.games = p.picks.map(x => { // a copy: later changes to the collection do not touch a running party
+    const { id, name, emoji, type, desc } = state.games.find(g => g.id === x.id);
+    return { id, name, emoji, type, desc, points: x.points };
+  });
+  state.lastPlayers = p.players.map(x => x.name);
+  startGame(p, GROUP_NAMES); show();
+}
+
+// ---------- playing ----------
+const progress = () => h('p.progress', `Spiel ${state.party.results.length + 1} von ${state.party.games.length}`);
+const menu = () => h('button.round', { 'aria-label': 'Spielparty beenden', onclick: endEarly }, '🏁');
+function endEarly() {
+  const p = state.party;
+  if (!p.results.length) return leave();
+  if (confirm('Spielparty jetzt beenden und die Rangliste zeigen? Das laufende Spiel zählt nicht.')) { p.current = null; go('end'); }
+}
+function groups() {
+  const p = state.party;
+  return [top('Neue Gruppen!', null, menu()), progress(),
+    h('div.groups', {}, p.current.groups.map((g, i) => h('section.group.pop', { style: `${color(i)};animation-delay:${i * 120}ms` },
+      h('h2', {}, h('span', g.emoji), g.name), h('ul', {}, g.players.map(id => h('li', playerName(id))))))),
+    bottom(h('button.big', { onclick: () => go('intro') }, 'Zum Spiel'))];
+}
+function intro() {
+  const g = currentGame(), image = (state.games.find(x => x.id === g.id) || {}).image;
+  return [top('Nächstes Spiel', () => go('groups'), menu()), progress(),
+    h('section.intro', {}, picture({ ...g, image }, '.huge'), h('h2', g.name), h('p.badge', typeLabel(g)), g.desc && h('p.desc', g.desc)),
+    bottom(h('button.big', { onclick: () => go('play') }, 'Los geht’s!'))];
+}
+function win(i) {
+  const c = state.party.current;
+  if (isDecided(state.party)) return;
+  c.winners.push(i); show();
+}
+function undo() { state.party.current.winners.pop(); show(); }
+function scoreboard(c, game) {
+  const s = groupScores(game, c.groups.length, c.winners);
+  return h('div.score', {}, c.groups.map((g, i) => h('div', { style: color(i) }, h('span', g.emoji), h('b', s[i]), h('small', g.name))));
+}
+function play() {
+  const p = state.party, c = p.current, g = currentGame(), done = isDecided(p), duel = g.type === 'duel', r = c.winners.length;
+  const twice = i => { const m = c.matches[r][i]; return c.matches.slice(0, r).some(x => x[i] === m); };
+  return [top(g.name, () => (r ? undo() : go('intro')), menu()),
+    done ? h('p.progress', 'Alle Durchgänge gespielt') : h('p.progress', duel ? `Durchgang ${r + 1} von ${c.matches.length}` : 'Welche Gruppe hat gewonnen?'),
+    done ? h('section.intro', {}, h('span.pic.huge', '🥁'), h('h2', 'Alles entschieden!'))
+      : h(`div.duel${duel ? '' : '.team'}`, {}, c.groups.map((x, i) => [i > 0 && duel && h('span.vs', 'gegen'),
+        h('button.fighter.pop', { style: color(i), onclick: () => win(i) }, h('span', x.emoji),
+          h('b', duel ? playerName(c.matches[r][i]) : x.name),
+          h('small', duel ? x.name + (twice(i) ? ' · zweiter Einsatz' : '') : x.players.map(playerName).join(', ')))])),
+    !done && duel && h('p.small.center', 'Tippe auf den Sieger.'),
+    duel && scoreboard(c, g),
+    r > 0 && h('button.plain.wide', { onclick: undo }, '↩︎ Letzte Wertung zurücknehmen'),
+    done && bottom(h('button.big', { onclick: () => { finishGame(p); show(); confetti(60); } }, 'Zur Auswertung'))];
+}
+function result() {
+  const p = state.party, r = p.results[p.results.length - 1], best = Math.max(...r.scores), more = p.results.length < p.games.length;
+  const order = r.groups.map((g, i) => ({ g, i, s: r.scores[i] })).sort((a, b) => b.s - a.s);
+  return [top('Auswertung', null, more && menu()), h('p.progress', `${r.emoji} ${r.game}`),
+    h('div.groups', {}, order.map(({ g, i, s }) => h('section.group', { style: color(i) },
+      h('h2', {}, h('span', s === best ? '🏆' : g.emoji), g.name), h('p.plus', `+${s} für jeden`), h('ul', {}, g.players.map(id => h('li', playerName(id))))))),
+    h('h2.sub', 'Zwischenstand'), table(ranking(p.players, p.results)),
+    bottom(more
+      ? h('button.big', { onclick: () => { startGame(p, GROUP_NAMES); show(); } }, '🔀 Neu mischen und weiter')
+      : h('button.big', { onclick: () => { go('end'); confetti(220); } }, '🏆 Zur Siegerehrung'))];
+}
+const medal = n => ['🥇', '🥈', '🥉'][n - 1] || `${n}.`;
+const table = list => h('ol.table', {}, list.map(x => h('li', {}, h('span.place', medal(x.place)), h('b', x.name), h('span', points(x.points)))));
+function end() {
+  const p = state.party, list = ranking(p.players, p.results), winners = list.filter(x => x.place === 1);
+  return [top('Rangliste'),
+    h('section.intro', {}, h('span.pic.huge', '👑'), h('h2', winners.length > 3 ? `${winners.length} Spieler auf Platz 1` : winners.map(x => x.name).join(' & ')),
+      h('p.badge', `${points(winners[0].points)} aus ${p.results.length} ${p.results.length === 1 ? 'Spiel' : 'Spielen'}`)),
+    table(list),
+    bottom(h('button.big', { onclick: () => { if (confirm('Diese Rangliste schließen? Sie wird nicht aufbewahrt.')) { state.party = null; show('home'); } } }, 'Fertig'))];
+}
+
+// ---------- collection of games ----------
+const fromSettings = () => show(state.party ? 'party' : 'home');
+function edit(game) { draft = game ? { ...game } : { id: '', name: '', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }; show('edit'); }
+function settings() {
+  return [top('Spielesammlung', fromSettings),
+    state.games.length ? h('ul.games', {}, state.games.map(g => h('li.card', {}, h('button.pick', { onclick: () => edit(g) }, picture(g),
+      h('span.text', {}, h('b', g.name), h('small', typeLabel(g))), h('span.arrow', '›')))))
+      : h('p.empty', {}, h('span', '🫙'), 'Noch keine Spiele.'),
+    bottom(h('button.big', { onclick: () => edit() }, '+ Neues Spiel'))];
+}
+function editor() {
+  const d = draft, isNew = !d.id;
+  const choice = (type, icon, text) => h('button', { type: 'button', 'aria-pressed': String(d.type === type), onclick: () => { d.type = type; show(); } }, h('span', icon), text);
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async e => {
+    if (!e.target.files[0]) return;
+    try { d.image = await shrinkImage(e.target.files[0]); } catch { toast('Dieses Bild lässt sich nicht lesen.'); }
+    if (draft === d) show();
+  } });
+  const saveGame = () => {
+    d.name = d.name.trim(); d.desc = d.desc.trim();
+    if (!d.name) { toast('Das Spiel braucht einen Namen.'); root.querySelector('input').focus(); return; }
+    const before = state.games;
+    state.games = isNew ? [...before, { ...d, id: newId() }] : before.map(g => (g.id === d.id ? d : g));
+    if (!save(state)) { state.games = before; toast('Der Speicher ist voll. Nimm das Bild heraus oder lösche andere.'); return; }
+    show('settings');
+  };
+  return [top(isNew ? 'Neues Spiel' : 'Spiel ändern', () => show('settings')),
+    h('label.field', {}, 'Name', h('input', { type: 'text', value: d.name, maxlength: 40, placeholder: 'Zum Beispiel Eierlauf', autocomplete: 'off', oninput: e => { d.name = e.target.value; } })),
+    h('label.field', {}, 'Kurze Beschreibung', textarea(d)),
+    h('div.field', {}, 'Art des Spiels', h('div.choice', {}, choice('duel', '⚔️', 'Jeder gegen jeden'), choice('group', '👥', 'Gruppenspiel'))),
+    d.type === 'group' ? h('div.field.line', {}, 'Punkte für den Sieg', stepper(d.points, 1, 99, v => { d.points = v; show(); }, 'Punkte'))
+      : h('p.small', 'Jeder gewonnene Durchgang bringt der Gruppe einen Punkt.'),
+    h('div.field', {}, 'Bild oder Foto', h('div.photo', {}, picture(d, '.large'), file,
+      h('span', {}, h('button.plain', { type: 'button', onclick: () => file.click() }, '📷 Bild wählen'),
+        d.image && h('button.plain', { type: 'button', onclick: () => { d.image = ''; show(); } }, 'Bild entfernen')))),
+    !d.image && h('div.field', {}, 'Oder ein Symbol', h('div.emojis', {}, EMOJIS.map(e => h('button', { type: 'button', 'aria-pressed': String(d.emoji === e), onclick: () => { d.emoji = e; show(); } }, e)))),
+    !isNew && h('button.danger.wide', { onclick: () => { if (confirm(`„${d.name}“ löschen?`)) { state.games = state.games.filter(g => g.id !== d.id); show('settings'); } } }, '🗑 Spiel löschen'),
+    bottom(h('button.big', { onclick: saveGame }, 'Speichern'))];
+}
+function textarea(d) {
+  const t = h('textarea', { rows: 3, maxlength: 300, placeholder: 'Worum geht es, und wer gewinnt?', oninput: e => { d.desc = e.target.value; } });
+  t.value = d.desc;
+  return t;
+}
+
+const partyViews = { players, count, games: pickGames, groups, intro, play, result, end };
+const views = { home, settings, edit: editor, party: () => partyViews[state.party.screen]() };
+
+// ---------- confetti ----------
+function confetti(n) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.getElementById('confetti'), g = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ['#ff5d5d', '#17c3b2', '#4d7cff', '#ff8ad4', '#ffffff', '#ff9f1c'];
+  const bits = Array.from({ length: n }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height * .6, v: 3 + Math.random() * 4, s: 6 + Math.random() * 8, a: Math.random() * 6, c: colors[Math.floor(Math.random() * colors.length)] }));
+  const start = performance.now();
+  (function draw(t) {
+    g.clearRect(0, 0, c.width, c.height);
+    if (t - start > 4500) return;
+    for (const b of bits) {
+      b.y += b.v; b.a += .1; b.x += Math.sin(b.a) * 1.5;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); g.restore();
+    }
+    requestAnimationFrame(draw);
+  })(start);
+}
+
+show();

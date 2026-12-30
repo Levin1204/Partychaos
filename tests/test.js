@@ -1,0 +1,81 @@
+// Rules on their own, then a whole party played through the real page. Open via  python3 -m http.server  in the project folder.
+import { makeGroups, makeMatches, groupScores, ranking } from '../app/js/logic.js';
+import { GROUP_NAMES, STARTER_GAMES } from '../app/js/data.js';
+const out = []; let bad = 0;
+const ok = (c, t) => { if (!c) bad++; out.push(`${c ? 'ok' : 'FAIL'}  ${t}`); };
+const KEY = 'partychaos', OLD = 'gruppenchaos', backup = localStorage.getItem(KEY), oldBackup = localStorage.getItem(OLD);
+try {
+  ok(GROUP_NAMES.length === 50 && new Set(GROUP_NAMES.map(n => n.name)).size === 50 && GROUP_NAMES.every(n => n.emoji && n.name), '50 different group names with an icon');
+  let sizes = true, all = true, everyone = true, extra = true, row = true, own = true;
+  for (let n = 2; n <= 20; n++) for (let g = 2; g <= n; g++) for (let k = 0; k < 15; k++) {
+    const ids = Array.from({ length: n }, (_, i) => 'p' + i), groups = makeGroups(ids, g, GROUP_NAMES), s = groups.map(x => x.players.length), m = makeMatches(groups);
+    if (Math.max(...s) - Math.min(...s) > 1 || groups.length !== g) sizes = false;
+    if (groups.flatMap(x => x.players).sort().join() !== [...ids].sort().join()) all = false;
+    if (m.length !== Math.ceil(n / g)) sizes = false;
+    groups.forEach((x, i) => {
+      const seq = m.map(r => r[i]);
+      if (new Set(seq).size !== x.players.length) everyone = false;
+      if (seq.some(id => !x.players.includes(id))) own = false;
+      if (seq.length - x.players.length > 1) extra = false;
+      if (x.players.length > 1 && seq.some((id, j) => j && id === seq[j - 1])) row = false;
+    });
+  }
+  ok(sizes, 'groups differ by one player at most, 2 to 20 players'); ok(all, 'every player is in exactly one group');
+  ok(everyone, 'everybody plays'); ok(own, 'players only play for their group'); ok(extra, 'at most one player plays twice'); ok(row, 'nobody plays twice in a row');
+  const first = new Set(); for (let i = 0; i < 200; i++) first.add(makeGroups(['a', 'b', 'c', 'd'], 2, GROUP_NAMES).find(g => g.players.includes('a')).players.sort().join());
+  ok(first.size === 3, 'groups are mixed at random');
+  ok(groupScores({ type: 'duel' }, 2, [0, 0, 1, 0, 0, 1, 0]).join() === '5,2', 'duel: 5 and 2 won rounds give 5 and 2 points');
+  ok(groupScores({ type: 'group', points: 7 }, 3, [2]).join() === '0,0,7', 'group game: the winner gets the fixed points');
+  const rk = ranking(['a', 'b', 'c', 'd'].map(x => ({ id: x, name: x })), [{ groups: [{ players: ['a', 'b'] }, { players: ['c', 'd'] }], scores: [5, 2] }, { groups: [{ players: ['a', 'c'] }, { players: ['b', 'd'] }], scores: [3, 0] }]);
+  ok(rk.map(x => `${x.place}${x.id}${x.points}`).join() === '1a8,2b5,2c5,4d2', 'ranking per person, equal points share a place');
+
+  // ---- through the page ----
+  localStorage.removeItem(KEY); localStorage.removeItem(OLD);
+  const f = document.getElementById('f'), wait = ms => new Promise(r => setTimeout(r, ms));
+  const open = async () => { await new Promise(r => { f.onload = r; f.src = '../app/index.html?' + Math.random(); }); await wait(300); f.contentWindow.confirm = () => true; };
+  const $$ = q => [...f.contentDocument.querySelectorAll(q)], st = () => JSON.parse(localStorage.getItem(KEY));
+  const click = t => { const b = $$('button').find(x => x.textContent.includes(t) || x.getAttribute('aria-label') === t); if (!b) throw Error(`no button "${t}" in: ${f.contentDocument.body.innerText.slice(0, 200)}`); if (b.disabled) throw Error(`"${t}" disabled`); b.click(); };
+  const type = (q, v) => { const e = $$(q)[0]; e.value = v; e.dispatchEvent(new f.contentWindow.Event('input')); };
+  const fits = t => ok(f.contentDocument.documentElement.scrollWidth <= 390, `fits the iPhone width: ${t}`);
+  localStorage.setItem(OLD, JSON.stringify({ games: [{ id: 'x', name: 'Alt', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }], lastPlayers: ['A'], party: null }));
+  await open(); ok(st().games[0].name === 'Alt' && st().lastPlayers[0] === 'A', 'data saved under the former name of the app is taken over');
+  localStorage.removeItem(KEY); localStorage.removeItem(OLD);
+  await open(); fits('start');
+  ok(st().games.length === STARTER_GAMES.length, 'a new device starts with sample games');
+  click('Spiele verwalten'); click('Neues Spiel'); click('Speichern'); ok(st().games.length === STARTER_GAMES.length, 'a game without a name is not saved');
+  type('input[type=text]', '<b>Eierlauf</b>'); type('textarea', 'Mit Löffel & Ei'); click('Gruppenspiel'); click('mehr'); fits('editor');
+  const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 2000; cv.getContext('2d').fillRect(0, 0, 900, 900);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), dt = new DataTransfer(); dt.items.add(new File([blob], 'x.png', { type: 'image/png' }));
+  const fi = $$('input[type=file]')[0]; fi.files = dt.files; fi.dispatchEvent(new f.contentWindow.Event('change')); for (let i = 0; i < 80 && !$$('.photo img').length; i++) { await wait(100); await fetch('test.html?' + i); } // the request waits for real time in a headless browser
+  if (!$$('.photo img').length) out.push('note  ' + f.contentDocument.getElementById('toast').textContent + ' files=' + fi.files.length);
+  ok($$('.photo img').length === 1 && $$('input[type=text]')[0].value === '<b>Eierlauf</b>', 'photo is shown, the text stays');
+  click('Speichern');
+  const egg = st().games.at(-1); ok(egg.points === 6 && egg.type === 'group' && egg.image.startsWith('data:image/jpeg') && egg.image.length < 200000, 'new game saved with a shrunken photo');
+  ok($$('.text b').at(-1).textContent === '<b>Eierlauf</b>' && !$$('.text b b').length, 'names are never read as HTML'); fits('collection');
+  click('Zurück'); click('Neue Spielparty');
+  const add = n => { $$('input')[0].value = n; $$('form button')[0].click(); };
+  for (let i = 1; i <= 14; i++) add('Spieler ' + i); add('spieler 3'); add('   ');
+  ok(st().party.players.length === 14, '14 players, no duplicates or empty names'); fits('players');
+  click('Weiter'); click('mehr'); ok(st().party.groupCount === 3, 'three groups'); fits('groups');
+  click('Weiter'); click('Schere'); click('Pantomime'); click('Eierlauf'); click('Armdr'); click('Armdr');
+  $$('.points')[0].querySelectorAll('button')[1].click(); $$('.points')[0].querySelectorAll('button')[1].click(); fits('choice of games');
+  click('Starten'); let p = st().party;
+  ok(p.games.map(g => g.points).join() === '5,7,6' && st().games.find(g => g.name === 'Pantomime').points === 5, 'points changed for this evening only');
+  ok(p.current.matches.length === 5 && p.current.groups.map(g => g.players.length).sort().join() === '4,5,5', '14 players in 3 groups: 5 rounds'); fits('new groups');
+  click('Zum Spiel'); fits('description'); click('Los geht'); fits('duel');
+  $$('.fighter')[1].click(); await open(); ok(st().party.current.winners.join() === '1' && $$('.fighter').length === 3, 'a reload continues at the same place');
+  click('Letzte Wertung'); ok(st().party.current.winners.length === 0, 'a wrong tap can be taken back');
+  [0, 0, 1, 2, 0].forEach(i => $$('.fighter')[i].click()); ok($$('.fighter').length === 0, 'all rounds played');
+  const g1 = st().party.current.groups; click('Zur Auswertung'); p = st().party; ok(p.results[0].scores.join() === '3,1,1', 'won rounds are the points'); fits('result');
+  click('Neu mischen'); const g2 = st().party.current.groups; ok(g2.every(g => !g1.some(x => x.name === g.name)) && g2.map(g => g.players.join()).join('|') !== g1.map(g => g.players.join()).join('|'), 'new groups with new names');
+  click('Zum Spiel'); click('Los geht'); ok($$('.fighter').length === 3 && $$('.vs').length === 0, 'group game: choose the group'); $$('.fighter')[2].click(); click('Zur Auswertung');
+  ok(st().party.results[1].scores.join() === '0,0,7', 'the winning group gets 7');
+  click('Neu mischen'); click('Zum Spiel'); ok($$('.intro img').length === 1, 'the photo is shown with the game'); click('Los geht'); $$('.fighter')[0].click(); click('Zur Auswertung'); click('Siegerehrung');
+  p = st().party; const want = ranking(p.players, p.results).map(x => x.name + x.points).join();
+  ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
+  ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');
+  click('Fertig'); ok(st().party === null, 'the party is closed'); click('Neue Spielparty'); click('letzten Mal'); ok(st().party.players.length === 14, 'players of the last time can be taken over');
+} catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
+if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
+if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);
+document.getElementById('result').textContent = `${bad ? 'FAILED ' + bad : 'PASS'}\n${out.join('\n')}`;
