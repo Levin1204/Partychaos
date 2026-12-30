@@ -42,9 +42,9 @@ try {
   const fits = t => ok(f.contentDocument.documentElement.scrollWidth <= 390, `fits the iPhone width: ${t}`);
   localStorage.setItem(OLD, JSON.stringify({ games: [{ id: 'x', name: 'Alt', emoji: '🎲', type: 'duel', points: 5, desc: '', image: '' }], lastPlayers: ['A'], party: null }));
   await open(); ok(st().games[0].name === 'Alt' && st().lastPlayers[0] === 'A', 'data saved under the former name of the app is taken over');
-  ok(st().games.map(g => g.name).join() === 'Alt,Schleifenregen,Flossen-Flitzer,Buchstabensuppe', 'a saved collection gets the new games');
-  { const s = st(); s.collection = 2; s.games.splice(2); localStorage.setItem(KEY, JSON.stringify(s)); await open(); ok(st().games.map(g => g.name).join() === 'Alt,Schleifenregen,Flossen-Flitzer,Buchstabensuppe', 'only games that are newer than the collection are added'); }
-  click('Spiele verwalten'); click('Schleifenregen'); fits('editor with variants'); click('Spiel löschen'); click('Löschen'); await wait(50); await open(); ok(st().games.length === 3, 'a deleted new game does not come back');
+  ok(st().games.map(g => g.name).join() === ['Alt', ...STARTER_GAMES.filter(g => g.since).map(g => g.name)].join(), 'a saved collection gets the new games');
+  { const s = st(); s.collection = 2; s.games.splice(2); localStorage.setItem(KEY, JSON.stringify(s)); await open(); ok(st().games.map(g => g.name).join() === ['Alt', ...STARTER_GAMES.filter(g => g.since).map(g => g.name)].join(), 'only games that are newer than the collection are added'); }
+  click('Spiele verwalten'); click('Schleifenregen'); fits('editor with variants'); click('Spiel löschen'); click('Löschen'); await wait(50); await open(); ok(st().games.length === STARTER_GAMES.filter(g => g.since).length, 'a deleted new game does not come back');
   localStorage.removeItem(KEY); localStorage.removeItem(OLD);
   await open(); fits('start');
   ok(st().games.length === STARTER_GAMES.length, 'a new device starts with sample games');
@@ -99,6 +99,9 @@ try {
   click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
   click('Buchstabensuppe'); fits('Buchstabensuppe'); click('Starten'); click('Zum Spiel'); click('Los geht'); $$('.fighter')[0].click(); $$('.fighter')[0].click(); click('Zur Auswertung');
   ok(st().party.results[0].scores.join() === '6,0', 'Buchstabensuppe: 2 rounds, 3 points each');
+  click('Siegerehrung'); click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu');
+  click('Tröten-Express'); fits('Tröten-Express'); click('Einmal hin'); click('Starten'); click('Zum Spiel'); click('Los geht'); ok(f.contentDocument.body.innerText.includes('Einmal hin'), 'Tröten-Express: the variant is shown');
+  $$('.fighter')[0].click(); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '2,4', 'Tröten-Express: 3 rounds, 2 points each');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);
