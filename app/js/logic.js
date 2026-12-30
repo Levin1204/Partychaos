@@ -73,13 +73,31 @@ function startGame(party, names, random = Math.random) {
   party.screen = 'groups';
 }
 
+/** Plays the game just finished once more: same groups, new pairings. `base` keeps the points won so far. */
+function replayGame(party, random = Math.random) {
+  const { groups, scores } = party.results.pop(), game = party.games[party.results.length];
+  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : groupRounds(game), winners: [], base: scores };
+  party.screen = 'play';
+}
+
+/** Points of the running game, with those of the rounds before a replay. */
+function currentScores(party) {
+  const { groups, winners, base } = party.current;
+  return groupScores(party.games[party.results.length], groups.length, winners).map((s, i) => s + (base ? base[i] : 0));
+}
+
+/** Drops the running game. In a replay only the replay is lost. */
+function cancelGame(party) {
+  if (party.current && party.current.base) { party.current.winners = []; finishGame(party); }
+  party.current = null;
+}
+
 const isDecided = party => party.current.winners.length === party.current.matches.length;
 
 /** Books the finished game. */
 function finishGame(party) {
   const game = party.games[party.results.length];
-  const { groups, winners } = party.current;
-  party.results.push({ game: game.name, emoji: game.emoji, groups, scores: groupScores(game, groups.length, winners) });
+  party.results.push({ game: game.name, emoji: game.emoji, groups: party.current.groups, scores: currentScores(party) });
   party.current = null;
   party.screen = 'result';
 }

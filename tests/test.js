@@ -73,10 +73,10 @@ try {
   click('Letzte Wertung'); ok(st().party.current.winners.length === 0, 'a wrong tap can be taken back');
   [0, 0, 1, 2, 0].forEach(i => $$('.fighter')[i].click()); ok($$('.fighter').length === 0, 'all rounds played');
   const g1 = st().party.current.groups; click('Zur Auswertung'); p = st().party; ok(p.results[0].scores.join() === '3,1,1', 'won rounds are the points'); fits('result');
-  click('Neu mischen'); const g2 = st().party.current.groups; ok(g2.map(g => g.emoji + g.name).join() === g1.map(g => g.emoji + g.name).join() && g2.map(g => g.players.join()).join('|') !== g1.map(g => g.players.join()).join('|'), 'players are mixed again, the group names stay');
+  click('Nächstes Spiel'); const g2 = st().party.current.groups; ok(g2.map(g => g.emoji + g.name).join() === g1.map(g => g.emoji + g.name).join() && g2.map(g => g.players.join()).join('|') !== g1.map(g => g.players.join()).join('|'), 'players are mixed again, the group names stay');
   click('Zum Spiel'); click('Los geht'); ok($$('.fighter').length === 3 && $$('.vs').length === 0, 'group game: choose the group'); $$('.fighter')[2].click(); click('Zur Auswertung');
   ok(st().party.results[1].scores.join() === '0,0,7', 'the winning group gets 7');
-  click('Neu mischen'); ok(st().party.current.groups.map(g => g.name).join() === g1.map(g => g.name).join(), 'the names stay until the last game'); click('Zum Spiel'); ok($$('.intro img').length === 1, 'the photo is shown with the game'); click('Los geht'); $$('.fighter')[0].click(); click('Zur Auswertung'); click('Siegerehrung');
+  click('Nächstes Spiel'); ok(st().party.current.groups.map(g => g.name).join() === g1.map(g => g.name).join(), 'the names stay until the last game'); click('Zum Spiel'); ok($$('.intro img').length === 1, 'the photo is shown with the game'); click('Los geht'); $$('.fighter')[0].click(); click('Zur Auswertung'); click('Siegerehrung');
   p = st().party; const want = ranking(p.players, p.results).map(x => x.name + x.points).join();
   ok($$('.table li').length === 14 && $$('.table li').map(l => l.children[1].textContent + parseInt(l.children[2].textContent)).join() === want, 'final ranking of all 14 persons');
   ok(want.match(/\d+/g) && p.players.reduce((s, x) => s + ranking(p.players, p.results).find(y => y.id === x.id).points, 0) === p.results.reduce((s, r) => s + r.groups.reduce((a, g, i) => a + g.players.length * r.scores[i], 0), 0), 'the sum of all points is right'); fits('ranking');
@@ -109,6 +109,17 @@ try {
     click('Weiter ohne'); click('Letzte Wertung'); $$('.fighter')[1].click(); $$('.fighter')[1].click(); click('Weiter ohne'); $$('.fighter')[1].click(); click('Weiter mit 1');
     for (let i = 3; i < m; i++) click('Weiter ohne'); click('Zur Auswertung');
     ok(st().party.results[0].scores.join() === '1,2', 'Becher kaputt machen: both, one or nobody can score'); }
+  { const teams = JSON.stringify(st().party.results[0].groups); click('Noch eine Runde'); fits('replay');
+    ok(st().party.results.length === 0 && JSON.stringify(st().party.current.groups) === teams && $$('.score b').map(b => b.textContent).join() === '1,2', 'one more round: same groups, the points so far stay');
+    $$('.fighter')[0].click(); click('Weiter mit 1'); await open(); click('Spielparty beenden'); click('Beenden');
+    ok(st().party.screen === 'end' && st().party.results.length === 1 && st().party.results[0].scores.join() === '1,2', 'ending in the extra round keeps the points of the game');
+    click('Fertig'); click('Schließen'); click('Neue Spielparty'); click('letzten Mal'); click('Weiter mit'); click('Weiter zu'); click('Schleifenregen'); click('Armdr'); click('Starten'); click('Zum Spiel'); click('Los geht');
+    for (const i of [0, 0, 1]) $$('.fighter')[i].click(); click('Zur Auswertung'); click('Noch eine Runde'); for (const i of [1, 1, 1]) $$('.fighter')[i].click(); click('Zur Auswertung');
+    ok(st().party.results.length === 1 && st().party.results[0].scores.join() === '4,8', 'the points of the extra round are added'); fits('result with both choices');
+    click('Noch eine Runde'); for (const i of [0, 1, 0]) $$('.fighter')[i].click(); click('Zur Auswertung'); ok(st().party.results[0].scores.join() === '8,10', 'a third round works too');
+    click('Nächstes Spiel'); ok(st().party.current.base === undefined && st().party.games[st().party.results.length].name === 'Armdrücken', 'then the next game starts from zero'); }
+  { const g = st().games.find(g => g.name === 'Trötenalarm'); ok(g.rounds === 3 && g.points === 2 && g.type === 'group', 'Trötenalarm: 3 rounds, 2 points each'); }
+  ok(STARTER_GAMES.every(g => g.desc.length <= 300 && g.name.length <= 40 && (g.since || 1) <= COLLECTION), 'the games that come with the app fit the editor');
 } catch (e) { bad++; out.push('FAIL  ' + (e.stack || e)); }
 if (backup === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, backup);
 if (oldBackup !== null) localStorage.setItem(OLD, oldBackup);

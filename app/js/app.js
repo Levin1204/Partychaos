@@ -186,8 +186,8 @@ const progress = () => h('p.progress', `Spiel ${state.party.results.length + 1} 
 const menu = () => h('button.round', { 'aria-label': 'Spielparty beenden', onclick: endEarly }, '🏁');
 function endEarly() {
   const p = state.party;
-  if (!p.results.length) return leave();
-  ask('Spielparty jetzt beenden und die Rangliste zeigen? Das laufende Spiel zählt nicht.', 'Beenden', () => { p.current = null; go('end'); });
+  if (!p.results.length && !p.current?.base) return leave();
+  ask(`Spielparty jetzt beenden und die Rangliste zeigen?${p.current ? ` ${p.current.base ? 'Die laufende Zusatzrunde' : 'Das laufende Spiel'} zählt nicht.` : ''}`, 'Beenden', () => { cancelGame(p); go('end'); });
 }
 function groups() {
   const p = state.party;
@@ -220,14 +220,15 @@ function undo() {
   if (Array.isArray(last)) c.hits = last;
   show();
 }
-function scoreboard(c, game) {
-  const s = groupScores(game, c.groups.length, c.winners);
+function scoreboard(c) {
+  const s = currentScores(state.party);
   return h('div.score', {}, c.groups.map((g, i) => h('div', { style: color(i) }, h('span', g.emoji), h('b', s[i]), h('small', g.name))));
 }
 function play() {
   const p = state.party, c = p.current, g = currentGame(), done = isDecided(p), duel = g.type === 'duel', r = c.winners.length, n = c.matches.length, multi = duel && g.multi, hits = c.hits || [];
   const twice = i => { const m = c.matches[r][i]; return c.matches.slice(0, r).some(x => x[i] === m); };
   return [top(g.name, () => (r ? undo() : go('intro')), menu()),
+    c.base && h('p.lead', '🔁 Zusatzrunde: Die Punkte kommen zu den bisherigen dazu.'),
     done ? h('p.progress', 'Alle Durchgänge gespielt') : h('p.progress', n > 1 || duel ? `Durchgang ${r + 1} von ${n}` : 'Welche Gruppe hat gewonnen?'),
     !done && g.variants?.length > 0 && h('p.lead', `${g.emoji} ${g.variants[g.variant]}`),
     done ? h('section.intro', {}, h('span.pic.huge', '🥁'), h('h2', 'Alles entschieden!'))
@@ -236,7 +237,7 @@ function play() {
           h('b', duel ? playerName(c.matches[r][i]) : x.name),
           h('small', duel ? x.name + (twice(i) ? ' · zweiter Einsatz' : '') : x.players.map(playerName).join(', ')))])),
     !done && (duel || n > 1) && h('p.small.center', multi ? 'Tippe alle an, die es geschafft haben.' : duel ? 'Tippe auf den Sieger.' : 'Tippe auf die Gruppe, die den Durchgang gewonnen hat.'),
-    (duel || n > 1) && scoreboard(c, g),
+    (duel || n > 1 || c.base) && scoreboard(c),
     r > 0 && h('button.plain.wide', { onclick: undo }, '↩︎ Letzte Wertung zurücknehmen'),
     !done && multi && bottom(h('button.big', { onclick: () => win(hits) }, hits.length ? `Weiter mit ${hits.length} Treffer${hits.length > 1 ? 'n' : ''}` : 'Weiter ohne Treffer')),
     done && bottom(h('button.big', { onclick: () => { finishGame(p); show(); confetti(60); } }, 'Zur Auswertung'))];
@@ -248,8 +249,8 @@ function result() {
     h('div.groups', {}, order.map(({ g, i, s }) => h('section.group', { style: color(i) },
       h('h2', {}, h('span', best > 0 && s === best ? '🏆' : g.emoji), g.name), h('p.plus', `+${s} für jeden`), h('ul', {}, g.players.map(id => h('li', playerName(id))))))),
     h('h2.sub', 'Zwischenstand'), table(ranking(p.players, p.results)),
-    bottom(more
-      ? h('button.big', { onclick: () => { startGame(p, GROUP_NAMES); show(); } }, '🔀 Neu mischen und weiter')
+    bottom(h('button.plain.wide', { onclick: () => { replayGame(p); show(); } }, '🔁 Noch eine Runde'), more
+      ? h('button.big', { onclick: () => { startGame(p, GROUP_NAMES); show(); } }, '🔀 Nächstes Spiel')
       : h('button.big', { onclick: () => { go('end'); confetti(220); } }, '🏆 Zur Siegerehrung'))];
 }
 const medal = n => ['🥇', '🥈', '🥉'][n - 1] || `${n}.`;

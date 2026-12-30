@@ -22,6 +22,7 @@ Auf diesem Rechner geht es auch ohne Skript: `app/index.html` doppelklicken. Die
   Gruppen spielt jemand zufällig ein zweites Mal. Bei manchen Spielen punktet jeder, der es schafft, also auch mehrere oder niemand.
 - **Gruppenspiel:** Die Siegergruppe jedes Durchgangs bekommt die festgelegten Punkte. Durchgänge, Punkte und, wenn das Spiel welche hat,
   die Spielvariante lassen sich für einen Abend ändern, bei der Auswahl oder direkt vor dem Spiel.
+- **Noch eine Runde:** Nach jedem Spiel lässt es sich mit denselben Gruppen wiederholen. Die Punkte kommen zu denen des Spiels dazu.
 - **Dauer:** Jedes Spiel hat eine geschätzte Dauer für 10 Spieler, anfangs 10 Minuten, änderbar unter *Spiele verwalten*. Die Auswahl rechnet
   sie auf die Spieler, Gruppen und Durchgänge des Abends um und zeigt die Summe.
 - **Rangliste:** Jeder Spieler sammelt die Punkte seiner jeweiligen Gruppe. Bei Gleichstand teilen sich Spieler den Platz.
