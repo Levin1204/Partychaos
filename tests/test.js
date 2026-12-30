@@ -1,6 +1,4 @@
 // Rules on their own, then a whole party played through the real page. Open via  python3 -m http.server  in the project folder.
-import { makeGroups, makeMatches, groupScores, ranking } from '../app/js/logic.js';
-import { GROUP_NAMES, STARTER_GAMES } from '../app/js/data.js';
 const out = []; let bad = 0;
 const ok = (c, t) => { if (!c) bad++; out.push(`${c ? 'ok' : 'FAIL'}  ${t}`); };
 const KEY = 'partychaos', OLD = 'gruppenchaos', backup = localStorage.getItem(KEY), oldBackup = localStorage.getItem(OLD);

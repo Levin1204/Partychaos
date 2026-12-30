@@ -1,5 +1,6 @@
+'use strict';
 // 50 funny group names and the games a new collection starts with.
-export const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pinguin-Patrouille|🥒 Die Gurkentruppe|🦥 Turbo-Faultiere
+const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pinguin-Patrouille|🥒 Die Gurkentruppe|🦥 Turbo-Faultiere
 🍕 Pizza-Piraten|🐔 Die wilden Hühner|🧦 Einsame Socken|🦖 Dino-Disco|🥨 Brezel-Bande
 🐌 Schnecken-Express|🧀 Käse-Kartell|🦩 Flotte Flamingos|🌭 Würstchen-WG|🐸 Frosch-Fraktion
 🍌 Bananen-Biegerei|🦝 Waschbär-Wache|🧻 Die letzte Rolle|🐙 Achtarm-Allianz|🥑 Avocado-Armee
@@ -11,9 +12,9 @@ export const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|�
 🍟 Fritten-Freunde|🐳 Planschwale|🥦 Brokkoli-Brigade|🤖 Rostige Roboter|👻 Gespenster-Gewerkschaft`
   .split(/[|\n]/).map(s => ({ emoji: s.slice(0, s.indexOf(' ')), name: s.slice(s.indexOf(' ') + 1) }));
 
-export const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉'];
+const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉'];
 
-export const STARTER_GAMES = [
+const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
   { name: 'Becher-Turm', emoji: '🥤', type: 'duel', points: 5, desc: 'Baut aus zehn Bechern eine Pyramide. Wessen Turm zuerst steht, gewinnt.' },

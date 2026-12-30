@@ -1,10 +1,10 @@
+'use strict';
 // Everything stays in the browser of this device.
-import { STARTER_GAMES } from './data.js';
 const KEY = 'partychaos', OLD_KEY = 'gruppenchaos'; // the former name of the app
 
-export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-export function load() {
+function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY));
     if (saved && Array.isArray(saved.games)) return saved;
@@ -13,12 +13,12 @@ export function load() {
 }
 
 /** false: the storage is full or blocked */
-export function save(state) {
+function save(state) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 
 /** Shrinks a photo so that a whole collection fits into the storage. */
-export async function shrinkImage(file, max = 720) {
+async function shrinkImage(file, max = 720) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();

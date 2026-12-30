@@ -12,6 +12,8 @@ am Ende die Rangliste sehen. Kein Server, keine Anmeldung, keine fremden Bibliot
 Das Skript zeigt die Adresse für diesen Rechner und die für das iPhone. Das iPhone muss im selben WLAN sein. In Safari über
 *Teilen → Zum Home-Bildschirm* wird daraus ein Symbol wie bei einer normalen App. `Ctrl+C` beendet den Server.
 
+Auf diesem Rechner geht es auch ohne Skript: `app/index.html` doppelklicken. Die Daten sind dann getrennt von denen unter `localhost`.
+
 ## Regeln
 
 - **Gruppen:** werden vor jedem Spiel neu gemischt. Ihre Größe unterscheidet sich höchstens um einen Spieler.

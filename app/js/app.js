@@ -1,7 +1,5 @@
-import { GROUP_NAMES, EMOJIS } from './data.js';
-import { startGame, finishGame, isDecided, groupScores, ranking } from './logic.js';
-import { load, save, newId, shrinkImage } from './store.js';
-
+'use strict';
+{ // own scope: names like "top" already exist in every browser window
 const state = load();
 let page = state.party ? 'party' : 'home'; // home | party | settings | edit
 let draft = null;                          // the game being edited
@@ -279,3 +277,4 @@ function confetti(n) {
 }
 
 show();
+}
