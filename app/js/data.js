@@ -16,7 +16,7 @@ const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '
 
 // `rules`: what a variant changes about its game, by the name of the variant. `changed`: like `since`, for variants added later.
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
-const COLLECTION = 8;
+const COLLECTION = 9;
 const STARTER_GAMES = [
   { name: 'Schere, Stein, Papier', emoji: '✊', type: 'duel', points: 5, desc: 'Der Klassiker. Wer zuerst zwei Runden gewinnt, holt den Punkt.' },
   { name: 'Armdrücken', emoji: '💪', type: 'duel', points: 5, desc: 'Ellbogen auf den Tisch, Hände fassen, los! Wessen Handrücken zuerst den Tisch berührt, verliert.' },
@@ -43,6 +43,8 @@ const STARTER_GAMES = [
     desc: 'Vor jedem Spieler steht in etwa fünf Metern ein Pappbecher auf dem Boden. Alle starten gleichzeitig mit verbundenen Augen, gern gegenüber, und haben einen Tritt. Wer seinen Becher zertritt, holt einen Punkt. Wer ihn beim Laufen nur berührt, geht leer aus.' },
   { name: 'Trötenalarm', emoji: '🎯', type: 'group', points: 2, rounds: 3, since: 7,
     desc: 'Jede Gruppe hat eine Reihe von etwa zehn Bechern auf dem Tisch, auf jedem liegt eine Geschenkschleife. Lauft nacheinander hin und schießt mit der Partytröte eine herunter. Jeder hat nur einen Versuch, dann zurück und abklatschen. Wer zuerst alle abgeschossen hat, gewinnt den Durchgang.' },
+  { name: 'Ping-Pong-Express', emoji: '🏓', type: 'group', points: 2, rounds: 3, since: 9,
+    desc: 'Die Gruppen sitzen sich am Tisch gegenüber, jede mit einem Becher und einem Tischtennisball. Der Ball muss einmal auf dem Tisch aufkommen und dann im Becher landen. Wer trifft, gibt Becher und Ball weiter. Die Gruppe, bei der zuerst alle getroffen haben, gewinnt den Durchgang.' },
 ];
 
 // Games that no longer come with the app, with the version of the collection that dropped them; load() takes them out of saved collections once.
