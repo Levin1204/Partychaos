@@ -36,24 +36,21 @@ function makeMatches(groups, random = Math.random) {
 /** The game as its chosen variant plays it. */
 const withVariant = (game, variant = 0) => ({ ...game, ...game.rules?.[game.variants?.[variant]] });
 
-/** Group games: the host sets the number of rounds, and nobody in particular plays them. */
-const groupRounds = game => Array.from({ length: game.rounds || 1 }, () => []);
-
-/** Points per group. Duel: won rounds. Group game: the fixed points for every won round.
+/** Points per group. Every won round gives the points that the host has set for the game.
  *  An entry of `winners` is one group, or a list of groups where everybody who succeeds scores (`game.multi`). */
 function groupScores(game, groupCount, winners) {
   const scores = Array(groupCount).fill(0);
-  winners.flat().forEach(w => { scores[w] += game.type === 'group' ? game.points : 1; });
+  winners.flat().forEach(w => { scores[w] += game.points ?? 1; });
   return scores;
 }
 
 /**
- * Rough length of a game. `game.minutes` holds for 10 players: a duel then has 5 rounds (two groups), a group game its usual rounds.
- * Duels grow with the rounds that the groups need, group games with the players and the chosen rounds.
+ * Rough length of a game. `game.minutes` holds for 10 players: a duel then has 5 rounds (two groups).
+ * Duels grow with the rounds that the groups need, group games with the players, as their number of rounds is open.
  */
 const DEFAULT_MINUTES = 10;
-function estimateMinutes(game, playerCount, groupCount, rounds = game.rounds || 1) {
-  const factor = game.type === 'duel' ? Math.ceil(playerCount / groupCount) / 5 : playerCount / 10 * rounds / (game.rounds || 1);
+function estimateMinutes(game, playerCount, groupCount) {
+  const factor = game.type === 'duel' ? Math.ceil(playerCount / groupCount) / 5 : playerCount / 10;
   return Math.max(1, Math.round((game.minutes || DEFAULT_MINUTES) * factor));
 }
 
@@ -72,14 +69,14 @@ function startGame(party, names, random = Math.random) {
   const last = party.results[party.results.length - 1];
   const game = party.games[party.results.length];
   const groups = makeGroups(party.players.map(p => p.id), party.groupCount, names, last ? last.groups : null, random);
-  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : groupRounds(game), winners: [] };
+  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : [], winners: [] };
   party.screen = 'groups';
 }
 
 /** Plays the game just finished once more: same groups, new pairings. `base` keeps the points won so far. */
 function replayGame(party, random = Math.random) {
   const { groups, scores } = party.results.pop(), game = party.games[party.results.length];
-  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : groupRounds(game), winners: [], base: scores };
+  party.current = { groups, matches: game.type === 'duel' ? makeMatches(groups, random) : [], winners: [], base: scores };
   party.screen = 'play';
 }
 
@@ -95,7 +92,8 @@ function cancelGame(party) {
   party.current = null;
 }
 
-const isDecided = party => party.current.winners.length === party.current.matches.length;
+/** A duel is over when everybody has played. Group games go on until the host ends them. */
+const isDecided = party => party.games[party.results.length].type === 'duel' && party.current.winners.length === party.current.matches.length;
 
 /** Books the finished game. */
 function finishGame(party) {

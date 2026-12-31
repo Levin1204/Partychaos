@@ -6,6 +6,13 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 const starter = ({ since, changed, ...g }) => ({ ...g, id: newId(), image: '' });
 
+/** Before version 10 the points of a duel were saved but not used: every win gave one. Group games had a fixed number of rounds. */
+function pointsPerRound(saved) {
+  const byId = Object.fromEntries(saved.games.map(g => [g.id, g]));
+  for (const g of [...saved.games, ...(saved.party?.games || [])]) { if (g.type === 'duel') g.points = 1; delete g.rounds; }
+  for (const x of saved.party?.picks || []) { if (byId[x.id] && withVariant(byId[x.id], x.variant).type === 'duel') x.points = 1; }
+}
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY));
@@ -17,6 +24,7 @@ function load() {
       const gone = DROPPED_GAMES.filter(g => g.dropped > (saved.collection || 1)).map(g => g.name);
       saved.games = saved.games.filter(g => !gone.includes(g.name));
       saved.games.push(...STARTER_GAMES.filter(g => (g.since || 1) > (saved.collection || 1)).map(starter));
+      if ((saved.collection || 1) < 10) pointsPerRound(saved);
       saved.collection = COLLECTION;
       return saved;
     }
