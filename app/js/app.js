@@ -167,6 +167,18 @@ function addPlayers(names) {
     p.players.push({ id: newId(), name });
   }
 }
+/** Groups and single players to tap: a second tap takes them out again. */
+function knownPlayers() {
+  const p = state.party, same = (x, name) => x.name.toLowerCase() === name.toLowerCase(), isIn = name => p.players.some(x => same(x, name));
+  const toggle = names => {
+    if (names.every(isIn)) p.players = p.players.filter(x => !names.some(name => same(x, name)));
+    else addPlayers(names.filter(name => !isIn(name)));
+    show();
+  };
+  return h('div.known', {}, KNOWN_PLAYERS.map(g => h('section', { role: 'group', 'aria-label': g.name },
+    h('button.all', { onclick: () => toggle(g.players), 'aria-pressed': String(g.players.every(isIn)) }, h('span', g.players.every(isIn) ? '✓' : '+'), g.name),
+    h('div', {}, g.players.map(name => h('button', { onclick: () => toggle([name]), 'aria-pressed': String(isIn(name)) }, name))))));
+}
 function players() {
   const p = state.party;
   const input = h('input', { type: 'text', placeholder: 'Name des Spielers', maxlength: 30, enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'words', 'aria-label': 'Name des Spielers',
@@ -174,11 +186,12 @@ function players() {
   const add = e => { e.preventDefault(); addPlayers([input.value]); show(); root.querySelector('input').focus(); };
   return [top('Wer spielt mit?', leave),
     h('form.row', { onsubmit: add }, input, h('button.square', { type: 'button', onclick: add, 'aria-label': 'Hinzufügen' }, '+')),
+    knownPlayers(),
     !p.players.length && state.lastPlayers.length > 1 && h('button.plain.wide', { onclick: () => { addPlayers(state.lastPlayers); show(); } }, `🔁 Runde vom letzten Mal (${state.lastPlayers.length})`),
     p.players.length
       ? h('ul.chips', {}, p.players.map((x, i) => h('li', { style: color(i) }, h('span', x.name),
         h('button', { 'aria-label': `${x.name} entfernen`, onclick: () => { p.players.splice(i, 1); show(); } }, '×'))))
-      : h('p.empty', {}, h('span', '🙋'), 'Trag alle ein, die mitspielen. Mindestens zwei.'),
+      : h('p.empty', {}, h('span', '🙋'), 'Tippe alle an, die mitspielen, oder trag sie oben ein. Mindestens zwei.'),
     bottom(h('button.big', { disabled: p.players.length < 2, onclick: () => { p.groupCount = Math.min(Math.max(2, p.groupCount), p.players.length); go('count'); } },
       p.players.length < 2 ? 'Weiter' : `Weiter mit ${p.players.length} Spielern`))];
 }

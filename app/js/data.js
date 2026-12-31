@@ -14,6 +14,14 @@ const GROUP_NAMES = `🦄 Die Glitzer-Einhörner|🥔 Kartoffelkommando|🐧 Pin
 
 const EMOJIS = ['🎲', '✊', '💪', '🎯', '🥚', '🎈', '🎤', '🎭', '🧠', '🃏', '🏓', '⚽', '🎳', '🥤', '🍪', '🕺', '🧩', '🪑', '🏃', '🤫', '🎵', '🧊', '🪙', '🎉', '🎀', '🐟', '💥'];
 
+// People who often play, to be added with one tap.
+const KNOWN_PLAYERS = [
+  { name: 'Familie Redel', players: ['Sergej', 'Jana', 'Levin', 'Denny', 'Olivia'] },
+  { name: 'Familie Dutt', players: ['Noah', 'Jonas', 'Dominik', 'Eugen', 'Lena'] },
+  { name: 'Familie Merk', players: ['Oma Merk', 'Opa Merk'] },
+  { name: 'Großeltern Redel', players: ['Oma Redel', 'Opa Redel'] },
+];
+
 // `rules`: what a variant changes about its game, by the name of the variant. `changed`: like `since`, for variants added later.
 // `since`: the version of the collection that brought the game; load() adds newer ones to saved collections once.
 const COLLECTION = 10;

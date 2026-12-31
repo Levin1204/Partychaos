@@ -42,6 +42,9 @@ textarea { resize:vertical; }
 .chips li { display:flex; align-items:center; max-width:100%; background:var(--c); border:var(--line); border-radius:999px; padding-left:16px; font-weight:800; }
 .chips span { overflow-wrap:anywhere; }
 .chips button { border:0; background:none; width:44px; height:44px; flex:none; font-size:22px; }
+.known { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; }
+.known section { background:var(--paper); border:var(--line); border-radius:20px; padding:10px; } .known div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.known button { min-height:44px; padding:6px 14px; border-radius:999px; border-width:2px; } .known .all { width:100%; border-radius:14px; background:#fff0b8; text-align:left; } .all span { display:inline-block; width:24px; }
 .stepper { display:inline-flex; align-items:center; gap:8px; }
 .stepper button { width:46px; height:46px; font-size:24px; line-height:1; } .stepper b { min-width:1.6em; text-align:center; font-size:22px; }
 .count { text-align:center; padding:18px 0 4px; } .count .stepper { gap:18px; } .count button { width:68px; height:68px; font-size:34px; } .count b { font-size:92px; line-height:1; font-weight:900; min-width:1.3em; }
@@ -129,6 +132,7 @@ dialog::backdrop { background:rgba(27,27,58,.55); } dialog p { margin-bottom:18p
 .tv #app { zoom:var(--s); max-width:none; min-height:calc(var(--vh) / var(--s)); padding:calc(max(14px,env(safe-area-inset-top)) / var(--s)) calc(max(20px,env(safe-area-inset-right)) / var(--s)) 0 calc(max(20px,env(safe-area-inset-left)) / var(--s)); }
 .tv .games { display:block; columns:auto 290px; column-gap:12px; } .tv .games>li { break-inside:avoid; margin-bottom:12px; }
 .tv .table { columns:auto 330px; }
+.across .known { grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
 .tv ol.games { columns:auto 370px; } .tv .duel .fighter { flex-basis:230px; } .tv .text b,.tv .fighter b { hyphens:auto; -webkit-hyphens:auto; }
 .across .duel:has(.fighter:nth-of-type(4)) .vs { display:none; }
 .tv footer { padding-bottom:calc(max(12px,env(safe-area-inset-bottom)) / var(--s)); }

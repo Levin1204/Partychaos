@@ -40,7 +40,7 @@ benutzt wurde; für das Symbol auf dem Home-Bildschirm gilt das nicht. Beide hab
 | Datei | Inhalt |
 |---|---|
 | `app/js/logic.js` | Regeln: Gruppen, Durchgänge, Punkte, Rangliste |
-| `app/js/data.js` | 50 Gruppennamen, Symbole, mitgelieferte Spiele |
+| `app/js/data.js` | 50 Gruppennamen, Symbole, mitgelieferte Spiele, bekannte Spieler zum Antippen |
 | `app/js/store.js` | Speichern und Verkleinern der Bilder |
 | `app/js/app.js` | Bildschirme |
 | `tests/` | `python3 -m http.server` im Projektordner starten, dann `/tests/test.html` öffnen |

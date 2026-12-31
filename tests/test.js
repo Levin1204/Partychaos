@@ -61,6 +61,12 @@ try {
   const egg = st().games.at(-1); ok(egg.points === 3 && egg.type === 'group' && egg.image.startsWith('data:image/jpeg') && egg.image.length < 200000, 'new game saved with a shrunken photo');
   ok($$('.text b').at(-1).textContent === '<b>Eierlauf</b>' && !$$('.text b b').length, 'names are never read as HTML'); fits('collection');
   click('Zurück'); click('Neue Spielparty');
+  { const names = () => st().party.players.map(x => x.name).join(); fits('known players');
+    click('Familie Redel'); ok(names() === 'Sergej,Jana,Levin,Denny,Olivia', 'a tap on a family adds everybody');
+    click('Jana'); ok(names() === 'Sergej,Levin,Denny,Olivia', 'a second tap takes a player out'); click('Familie Redel'); ok(names() === 'Sergej,Levin,Denny,Olivia,Jana', 'a tap on the family adds who is missing');
+    click('Oma Merk'); click('Großeltern'); ok(st().party.players.length === 8 && names().endsWith('Oma Merk,Oma Redel,Opa Redel'), 'single players and grandparents'); fits('families chosen');
+    click('Großeltern'); click('Familie Redel'); click('Oma Merk'); ok(names() === '', 'everybody can be taken out again');
+    ok(new Set(KNOWN_PLAYERS.flatMap(g => g.players)).size === 14, '14 different known players'); }
   const add = n => { $$('input')[0].value = n; $$('form button')[0].click(); };
   for (let i = 1; i <= 14; i++) add('Spieler ' + i); add('spieler 3'); add('   ');
   ok(st().party.players.length === 14, '14 players, no duplicates or empty names'); fits('players');
