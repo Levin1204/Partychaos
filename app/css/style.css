@@ -107,23 +107,32 @@ dialog::backdrop { background:rgba(27,27,58,.55); } dialog p { margin-bottom:18p
 .pop { animation:pop .35s backwards cubic-bezier(.3,1.6,.6,1); }
 @keyframes pop { from { transform:scale(.7) rotate(-3deg); opacity:0; } }
 @keyframes wobble { 50% { transform:rotate(5deg) scale(1.04); } }
-/* phone on its side: little height, so things stand next to each other */
-@media (orientation:landscape) and (max-height:560px) {
-  #app { max-width:1100px; gap:10px; padding-top:max(8px,env(safe-area-inset-top)); }
-  .round { width:44px; height:44px; } header h1 { font-size:20px; }
-  .home { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:1fr auto auto auto 1fr; column-gap:28px; row-gap:12px; padding-bottom:12px; }
-  .home .logo { grid-column:1; grid-row:1/3; align-self:end; width:min(24vw,150px); } .home .title { grid-column:1; grid-row:3/6; font-size:clamp(38px,7.5vw,64px); }
-  .home .lead { grid-column:2; grid-row:1; align-self:end; } .home .big { grid-column:2; } .home .small { grid-column:2; grid-row:5; }
-  .big { min-height:50px; padding:8px 18px; font-size:18px; }
-  footer { display:flex; align-items:center; gap:14px; padding:12px 0 max(12px,env(safe-area-inset-bottom)); } footer .total { margin:0; flex:none; } footer .plain { margin:0; flex:1; min-height:50px; } footer .big { flex:1; width:auto; }
-  .games { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
-  .intro { padding:12px 20px; gap:8px 14px; flex-flow:row wrap; justify-content:center; } .intro h2 { font-size:25px; } .desc { font-size:17px; } .pic.huge { font-size:46px; }
-  .intro>.desc,.intro>div,.intro>.wide { flex:0 0 100%; } .pic.huge img { max-height:42dvh; }
-  .count { padding:4px 0 0; } .count b { font-size:64px; } .count button { width:56px; height:56px; }
-  .duel { flex-direction:row; align-items:stretch; flex-wrap:wrap; } .duel .fighter { flex:1 1 200px; min-width:0; min-height:76px; padding:8px 16px; } .duel .fighter span { font-size:40px; }
-  .score div { padding:2px 6px; border-top-width:8px; } .score small { display:inline; margin-left:6px; } .vs { flex:none; }
-  .table { columns:2; column-gap:0; } .table li { break-inside:avoid; border-top:0; border-bottom:2px solid #eadfb4; }
-  dialog { width:min(80vw,640px); max-height:92dvh; } dialog:not(.info) { width:min(70vw,440px); }
-  .emojis { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); } #toast { bottom:auto; top:10px; }
-}
+/* across: phone on its side or television, so things stand next to each other; app.js sets the class */
+.across #app { max-width:1100px; gap:10px; padding-top:max(8px,env(safe-area-inset-top)); }
+.across .round { width:44px; height:44px; } .across header h1 { font-size:20px; }
+.across .home { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:1fr auto auto auto auto 1fr; column-gap:28px; row-gap:12px; padding-bottom:12px; }
+.across .home .logo { grid-column:1; grid-row:1/3; align-self:end; width:min(24vw,150px); } .across .home .title { grid-column:1; grid-row:3/7; font-size:clamp(38px,7.5vw,64px); }
+.across .home .lead { grid-column:2; grid-row:1; align-self:end; } .across .home .big { grid-column:2; } .across .home .small { grid-column:2; grid-row:6; }
+.across .big { min-height:50px; padding:8px 18px; font-size:18px; }
+.across footer { display:flex; align-items:center; gap:14px; padding:12px 0 max(12px,env(safe-area-inset-bottom)); } .across footer .total { margin:0; flex:none; } .across footer .plain { margin:0; flex:1; min-height:50px; } .across footer .big { flex:1; width:auto; }
+.across .games { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+.across .intro { padding:12px 20px; gap:8px 14px; flex-flow:row wrap; justify-content:center; } .across .intro h2 { font-size:25px; } .across .desc { font-size:17px; } .across .pic.huge { font-size:46px; }
+.across .intro>.desc,.across .intro>div,.across .intro>.wide { flex:0 0 100%; } .across .pic.huge img { max-height:42dvh; }
+.across .count { padding:4px 0 0; } .across .count b { font-size:64px; } .across .count button { width:56px; height:56px; }
+.across .duel { flex-direction:row; align-items:stretch; flex-wrap:wrap; } .across .duel .fighter { flex:1 1 200px; min-width:0; min-height:76px; padding:8px 16px; } .across .duel .fighter span { font-size:40px; }
+.across .score div { padding:2px 6px; border-top-width:8px; } .across .score small { display:inline; margin-left:6px; } .across .vs { flex:none; }
+.across .table { columns:2; column-gap:0; } .across .table li { break-inside:avoid; border-top:0; border-bottom:2px solid #eadfb4; }
+.across dialog { width:min(80vw,640px); max-height:92dvh; } .across dialog:not(.info) { width:min(70vw,440px); }
+.across .emojis { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); } .across #toast { bottom:auto; top:10px; }
+.tvswitch { display:none; } @media (orientation:landscape) { .tvswitch { display:grid; } }
+/* television: app.js enlarges or shrinks the page (--s) until everything is visible without scrolling */
+.tv #app { zoom:var(--s); max-width:none; min-height:calc(var(--vh) / var(--s)); padding:calc(max(14px,env(safe-area-inset-top)) / var(--s)) calc(max(20px,env(safe-area-inset-right)) / var(--s)) 0 calc(max(20px,env(safe-area-inset-left)) / var(--s)); }
+.tv .games { display:block; columns:auto 290px; column-gap:12px; } .tv .games>li { break-inside:avoid; margin-bottom:12px; }
+.tv .table { columns:auto 330px; }
+.tv ol.games { columns:auto 370px; } .tv .duel .fighter { flex-basis:230px; } .tv .text b,.tv .fighter b { hyphens:auto; -webkit-hyphens:auto; }
+.across .duel:has(.fighter:nth-of-type(4)) .vs { display:none; }
+.tv footer { padding-bottom:calc(max(12px,env(safe-area-inset-bottom)) / var(--s)); }
+.tv input[type=text],.tv textarea { font-size:max(17px,calc(16.5px / var(--s))); }
+.tv dialog,.tv dialog:not(.info) { zoom:var(--s); max-width:calc(92vw / var(--s)); max-height:calc(92dvh / var(--s)); } .tv dialog.info { width:900px; }
+.tv #toast { font-size:max(15px,calc(17px * var(--s))); }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }

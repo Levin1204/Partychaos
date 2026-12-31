@@ -68,17 +68,59 @@ const duration = m => `ca. ${m < 60 ? '' : `${Math.floor(m / 60)} Std.`}${m >= 6
 function show(next = page) {
   const same = next === page && root.dataset.view === viewKey(next);
   page = next;
+  setFormat();
   if (!same) document.getElementById('toast').className = ''; // before keep(), which may have something to say
   keep();
   root.replaceChildren(...views[page]().flat().filter(Boolean));
   root.dataset.view = viewKey(page);
   if (!same) window.scrollTo(0, 0);
+  fit();
 }
+
+// ---------- phone and television ----------
+/** Television format: chosen by hand, otherwise on large screens. Upright it makes no sense. */
+const isTv = () => innerWidth > innerHeight && (state.format ? state.format === 'tv' : innerWidth >= 1200 && innerHeight >= 600);
+function setFormat() {
+  const c = document.documentElement.classList;
+  c.toggle('tv', isTv());
+  c.toggle('across', isTv() || matchMedia('(orientation:landscape) and (max-height:560px)').matches);
+}
+/** Television: the largest size at which the whole page is visible. Very long pages, such as the editor, still scroll at the smallest size. */
+function fit() {
+  const page = document.documentElement, set = (k, v) => page.style.setProperty(k, v);
+  if (!page.classList.contains('tv')) return;
+  const small = Math.min(innerWidth / 1920, innerHeight / 900);
+  set('--vh', `${innerHeight}px`);
+  for (let s = Math.min(innerWidth / 760, innerHeight / 380); ; s *= .95) {
+    set('--s', Math.max(s, small));
+    if (s <= small || (page.scrollHeight <= innerHeight + 1 && page.scrollWidth <= innerWidth)) break;
+  }
+}
+function switchFormat() {
+  if (innerWidth <= innerHeight) {
+    state.format = state.format === 'tv' ? 'phone' : 'tv'; show();
+    if (state.format === 'tv') toast('Fernsehformat ist an. Dreh das Handy quer.');
+    return;
+  }
+  state.format = isTv() ? 'phone' : 'tv'; show();
+}
+const formatButton = () => h('button.round.tvswitch', { onclick: switchFormat, 'aria-label': isTv() ? 'Zum Handyformat wechseln' : 'Zum Fernsehformat wechseln' }, isTv() ? '📱' : '📺');
+let lastWidth = innerWidth;
+addEventListener('resize', () => {
+  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && innerWidth === lastWidth; // only the keyboard came up
+  if (typing) return;
+  lastWidth = innerWidth;
+  const b = root.querySelector('.tvswitch'); setFormat(); fit();
+  if (b) b.replaceWith(formatButton());
+  const text = root.querySelector('.formattext'); if (text) text.textContent = formatText();
+});
+root.addEventListener('load', fit, true); // pictures arrive after the page is built
+const formatText = () => ((innerWidth > innerHeight ? isTv() : state.format === 'tv') ? '📱 Zum Handyformat' : '📺 Zum Fernsehformat');
 const viewKey = p => (p === 'party' && state.party ? `party-${state.party.screen}` : p);
 
 const top = (title, back, extra) => h('header', {},
   back ? h('button.round', { onclick: back, 'aria-label': 'Zurück' }, '←') : h('span.round.none'),
-  h('h1', title), extra || h('span.round.none'));
+  h('h1', title), formatButton(), extra || h('span.round.none'));
 const bottom = (...c) => h('footer', {}, c);
 const stepper = (value, min, max, change, label) => h('span.stepper', { role: 'group', 'aria-label': label },
   h('button', { onclick: () => change(value - 1), disabled: value <= min, 'aria-label': 'weniger' }, '−'),
@@ -104,6 +146,7 @@ function home() {
     h('p.lead', 'Zufällige Gruppen, verrückte Spiele und am Ende ein Sieger.'),
     h('button.big', { onclick: newParty }, '🎉 Neue Spielparty'),
     h('button.big.plain', { onclick: () => show('settings') }, '⚙️ Spiele verwalten'),
+    h('button.big.plain.formattext', { onclick: switchFormat }, formatText()),
     h('p.small', `${state.games.length} Spiele in deiner Sammlung`))];
 }
 
@@ -256,7 +299,7 @@ function play() {
           h('small', duel ? x.name + (twice(i) ? ' · zweiter Einsatz' : '') : x.players.map(playerName).join(', ')))])),
     !done && h('p.small.center', multi ? (duel ? 'Tippe alle an, die es geschafft haben.' : 'Tippe alle Gruppen an, die es geschafft haben.') : duel ? 'Tippe auf den Sieger.' : 'Tippe auf die Gruppe, die die Runde gewonnen hat. Spielt so viele Runden, wie ihr wollt.'),
     scoreboard(c),
-    r > 0 && h('button.plain.wide', { onclick: undo }, '↩︎ Letzte Wertung zurücknehmen'),
+    h('button.plain.wide', { onclick: undo, disabled: !r, style: r ? '' : 'visibility:hidden' }, '↩︎ Letzte Wertung zurücknehmen'), // keeps its place, so that nothing jumps
     duel && !done && multi && bottom(h('button.big', { onclick: () => win(hits) }, hits.length ? `Weiter mit ${hits.length} Treffer${hits.length > 1 ? 'n' : ''}` : 'Weiter ohne Treffer')),
     !duel && hits.length > 0 && bottom(h('button.big', { onclick: () => win(hits) }, `Weiter mit ${hits.length} ${hits.length > 1 ? 'Siegergruppen' : 'Siegergruppe'}`)),
     (done || (!duel && !hits.length)) && bottom(h('button.big', { disabled: !r && !c.base, onclick: () => { finishGame(p); show(); confetti(60); } }, duel ? 'Zur Auswertung' : 'Spiel beenden'))];

@@ -27,6 +27,9 @@ Auf diesem Rechner geht es auch ohne Skript: `app/index.html` doppelklicken. Die
   sie auf die Spieler und Gruppen des Abends um und zeigt die Summe.
 - **Rangliste:** Jeder Spieler sammelt die Punkte seiner jeweiligen Gruppe. Bei Gleichstand teilen sich Spieler den Platz.
 
+- **Formate:** hochkant, quer und Fernseher. Das Fernsehformat zeigt jede Seite ohne Scrollen, so groß es geht. Auf großen Bildschirmen ist es von
+  selbst an, sonst über 📺 auf der Startseite oder oben rechts im Querformat. Die Wahl bleibt gespeichert.
+
 ## Speicherung
 
 Spiele, Bilder und die laufende Party liegen im Browser des Geräts. Safari löscht die Daten einer Webseite, die sieben Tage lang nicht
